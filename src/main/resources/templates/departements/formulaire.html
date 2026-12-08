@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${titre} + ' | Gestion des achats'">Département</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body><main class="container narrow">
+    <nav class="breadcrumbs"><a th:href="@{/}">Accueil</a> / <a th:href="@{/departements}">Départements</a> / Formulaire</nav>
+    <header class="page-header"><div><p class="eyebrow">Administration</p><h1 th:text="${titre}">Département</h1></div></header>
+    <section class="card">
+        <form class="form" th:action="@{/departements}" th:object="${departement}" method="post">
+            <input type="hidden" th:field="*{id}">
+            <label for="nom">Nom <span class="required">*</span></label>
+            <input id="nom" type="text" th:field="*{nom}" maxlength="100" required autofocus>
+            <p class="field-error" th:if="${#fields.hasErrors('nom')}" th:errors="*{nom}"></p>
+            <label for="description">Description</label>
+            <textarea id="description" th:field="*{description}" maxlength="255" rows="4"></textarea>
+            <p class="field-error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></p>
+            <div class="form-actions"><a class="button" th:href="@{/departements}">Annuler</a><button class="button primary" type="submit">Enregistrer</button></div>
+        </form>
+    </section>
+</main></body></html>

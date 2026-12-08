@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Gestion des achats</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+
+<main class="container">
+    <header class="page-header">
+        <div><p class="eyebrow">Application</p><h1>Gestion des achats</h1><p class="muted">Bienvenue dans votre espace de gestion.</p></div>
+    </header>
+    <section class="dashboard-grid">
+        <a class="dashboard-card" th:href="@{/departements}">
+            <span class="dashboard-icon">Ｄ</span><span><strong>Départements</strong><small>Consulter et gérer les départements</small></span><span class="arrow">→</span>
+        </a>
+        <a class="dashboard-card" th:href="@{/categories-besoin}">
+            <span class="dashboard-icon">Ｃ</span><span><strong>Catégories de besoin</strong><small>Gérer le référentiel des besoins</small></span><span class="arrow">→</span>
+        </a>
+    </section>
+</main>
+
+</body>
+</html>

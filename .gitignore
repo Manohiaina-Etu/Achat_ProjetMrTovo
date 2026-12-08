@@ -1,0 +1,51 @@
+# Fichiers générés par Maven / Spring Boot
+/target/
+/build/
+/dist/
+*.class
+*.jar
+*.war
+*.log
+
+# Conserver le Maven Wrapper : ses scripts et fichiers dans .mvn sont partagés.
+!.mvn/wrapper/maven-wrapper.jar
+
+# Fichiers et réglages locaux sensibles
+.env
+.env.*
+!.env.example
+application-local.properties
+application-secret.properties
+application-dev-local.properties
+application-secrets.yml
+application-secrets.yaml
+*.local.properties
+*.local.yml
+*.local.yaml
+
+# IDE et outils locaux
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+.classpath
+.project
+.settings/
+.factorypath
+.springBeans
+.sts4-cache/
+.apt_generated/
+/nbproject/private/
+/.gradle/
+
+# Fichiers temporaires du système et éditeurs
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+
+# Guide générique créé par Spring Initializr
+/HELP.md

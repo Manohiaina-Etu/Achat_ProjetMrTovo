@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Catégories de besoin | Gestion des achats</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body><main class="container">
+    <nav class="breadcrumbs"><a th:href="@{/}">Accueil</a> / Catégories de besoin</nav>
+    <header class="page-header"><div><p class="eyebrow">Référentiel</p><h1>Catégories de besoin</h1><p class="muted">Classez les besoins utilisés dans les demandes d’achat.</p></div>
+        <a class="button primary" th:href="@{/categories-besoin/nouveau}">+ Nouvelle catégorie</a></header>
+    <p class="alert success" th:if="${message}" th:text="${message}"></p>
+    <section class="card">
+        <p class="empty" th:if="${#lists.isEmpty(categories)}">Aucune catégorie. Créez la première pour commencer.</p>
+        <div class="table-wrap" th:unless="${#lists.isEmpty(categories)}">
+            <table><thead><tr><th>Nom</th><th>Description</th><th class="actions-heading">Actions</th></tr></thead>
+            <tbody><tr th:each="categorie : ${categories}">
+                <td class="strong" th:text="${categorie.nom}">Nom</td>
+                <td class="muted" th:text="${categorie.description != null && !categorie.description.isBlank() ? categorie.description : '—'}">Description</td>
+                <td class="actions"><a class="button small" th:href="@{/categories-besoin/{id}/modifier(id=${categorie.id})}">Modifier</a>
+                    <form th:action="@{/categories-besoin/{id}/supprimer(id=${categorie.id})}" method="post" onsubmit="return confirm('Supprimer cette catégorie ?');">
+                        <button class="button small danger" type="submit">Supprimer</button>
+                    </form></td>
+            </tr></tbody></table>
+        </div>
+    </section>
+    <a class="back-link" th:href="@{/}">← Retour à l’accueil</a>
+</main></body></html>
