@@ -74,21 +74,22 @@ class SocleSecurityTests {
         int ecrans=0;
         for(var role:EcranRoutes.PAR_ROLE.entrySet())
             for(var route:role.getValue().values()) {
-                mvc.perform(get(route).with(user(logins.get(role.getKey())).roles(role.getKey())))
-                    .andExpect(status().isOk()).andExpect(content().string(containsString("data-socle")));
+                String cible=route.replace("/demandes/detail","/demandes/DA-001").replace("/bons-commande/detail","/bons-commande/BC-001");
+                if(cible.equals("/direction/detail-demande")) cible+="?demande=DA-001";
+                if(cible.equals("/direction/detail-bc")) cible+="?commande=BC-001";
+                mvc.perform(get(cible).with(user(logins.get(role.getKey())).roles(role.getKey())))
+                    .andExpect(status().isOk()).andExpect(content().string(containsString("AchatPro")));
                 ecrans++;
             }
         assertEquals(40,ecrans);
-        mvc.perform(get("/achats/demandes/detail/offres").with(user("rasoa.marie").roles("SERVICE_ACHAT"))).andExpect(status().isOk());
+        mvc.perform(get("/achats/demandes/DA-001/offres").with(user("rasoa.marie").roles("SERVICE_ACHAT"))).andExpect(status().isConflict());
     }
 
-    @Test void aucunTraitementMetierNEstActive() throws Exception {
-        long avant=jdbc.queryForObject("select count(*) from achats.demandes_achat",Long.class);
-        mvc.perform(post("/demandes").with(user("rakoto.jean").roles("DEMANDEUR")).with(csrf()))
+    @Test void receptionEtValidationRestentSansEcritureDev1() throws Exception {
+        mvc.perform(post("/magasin/creer-bon-reception").with(user("tiana.faly").roles("MAGASIN")).with(csrf()))
             .andExpect(status().isMethodNotAllowed());
-        mvc.perform(post("/achats/bons-commande").with(user("rasoa.marie").roles("SERVICE_ACHAT")).with(csrf()))
+        mvc.perform(post("/finance/validation-demandes").with(user("andry.hery").roles("FINANCE")).with(csrf()))
             .andExpect(status().isMethodNotAllowed());
-        assertEquals(avant,jdbc.queryForObject("select count(*) from achats.demandes_achat",Long.class));
     }
 
     @Test void motsDePasseInactifsNullEtCsrfSontControles() throws Exception {
@@ -113,5 +114,12 @@ class SocleSecurityTests {
         init.run();
         assertEquals(hash,jdbc.queryForObject("select mot_de_passe_hash from achats.utilisateurs where code='USR-012'",String.class));
         assertTrue(encoder.matches(password,jdbc.queryForObject("select mot_de_passe_hash from achats.utilisateurs where code='USR-ACH-001'",String.class)));
+    }
+
+    @Test void page403AccepteLaMethodeDuForwardSansLaTransformerEn405() throws Exception {
+        mvc.perform(post("/errors/403").with(user("rakoto.jean").roles("DEMANDEUR")).with(csrf()))
+            .andExpect(status().isForbidden()).andExpect(content().string(containsString("Accès interdit")));
+        mvc.perform(put("/errors/403").with(user("rakoto.jean").roles("DEMANDEUR")).with(csrf()))
+            .andExpect(status().isForbidden());
     }
 }

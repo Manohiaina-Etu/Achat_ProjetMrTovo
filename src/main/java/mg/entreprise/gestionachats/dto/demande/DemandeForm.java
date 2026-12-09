@@ -11,7 +11,7 @@ public class DemandeForm {
     @NotNull @FutureOrPresent
     private LocalDate dateSouhaitee;
     @NotEmpty @Size(max=100) @Valid
-    private List<DemandeLigneForm> lignes = new ArrayList<>();
+    private List<@NotNull @Valid DemandeLigneForm> lignes = new ArrayList<>();
     public String getJustification() { return justification; }
     public void setJustification(String v) { justification=v; }
     public LocalDate getDateSouhaitee() { return dateSouhaitee; }

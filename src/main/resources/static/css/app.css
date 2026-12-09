@@ -19,3 +19,5 @@ dialog{border:0;border-radius:10px;padding:22px;min-width:320px;max-width:520px;
 .field-error,.error{color:#b91c1c}.empty{padding:18px;color:#64748b}form.inline{display:inline}input[type=checkbox]{width:auto}a.btn{color:white}.container{padding:24px}.narrow{max-width:700px;margin:auto}.button{display:inline-block;padding:8px 16px;background:#1d4ed8;color:white;border-radius:6px;border:0}.form{display:grid;gap:12px}
 
 button:disabled,input:disabled,select:disabled,textarea:disabled{opacity:.65;cursor:not-allowed}.side a[aria-current=page]{background:#1e3a8a;color:#fff}
+
+.app>div{min-width:0}

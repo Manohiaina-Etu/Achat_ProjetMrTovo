@@ -1,12 +1,1 @@
-<!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head th:replace="~{fragments/head :: head('Bons de livraison')}"></head>
-<body><div class="app">
-<nav th:replace="~{fragments/navigation :: sidebar}"></nav>
-<div><header th:replace="~{fragments/header :: header}"></header>
-<main class="main">
-<p class="note" data-socle>Socle commun : écran préparé. Les données et les actions métier seront intégrées sur les branches de chaque développeur.</p>
-<h2>Bons de livraison</h2>
-<div class="card"><h3>Livraisons attendues</h3><div class="tw"><table><thead><tr><th>ID BC</th><th>Fournisseur</th><th>Date prévue</th><th>Statut</th></tr></thead><tbody><tr><td class="empty" colspan="4">Aucune donnée : module métier à intégrer.</td></tr></tbody></table></div></div>
-
-</main></div></div></body></html>
+<!DOCTYPE html><html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"><head th:replace="~{fragments/head :: head('Bons de livraison')}"></head><body><div class="app"><nav th:replace="~{fragments/navigation :: sidebar}"></nav><div><header th:replace="~{fragments/header :: header}"></header><main class="main"><h2>Bons de livraison</h2><div th:replace="~{fragments/messages :: messages}"></div><div class="card"><div class="tw"><table><thead><tr><th>ID BL</th><th>BC</th><th>Fournisseur</th><th>Date prévue</th><th>Statut</th></tr></thead><tbody><tr th:each="r:${livraisons}"><td><a th:href="@{/achats/bons-livraison/{c}(c=${r.id_bon_livraison})}" th:text="${r.id_bon_livraison}"></a></td><td th:text="${r.id_bon_commande}"></td><td th:text="${r.fournisseur}"></td><td th:text="${r.date_prevue}"></td><td th:text="${r.statut}"></td></tr></tbody></table><p class="empty" th:if="${#lists.isEmpty(livraisons)}">Aucun enregistrement.</p></div></div><a class="btn s" href="">Actualiser</a></main></div></div></body></html>

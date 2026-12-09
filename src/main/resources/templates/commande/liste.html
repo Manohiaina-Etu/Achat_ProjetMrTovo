@@ -1,12 +1,1 @@
-<!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head th:replace="~{fragments/head :: head('Bons de commande')}"></head>
-<body><div class="app">
-<nav th:replace="~{fragments/navigation :: sidebar}"></nav>
-<div><header th:replace="~{fragments/header :: header}"></header>
-<main class="main">
-<p class="note" data-socle>Socle commun : écran préparé. Les données et les actions métier seront intégrées sur les branches de chaque développeur.</p>
-<h2>Bons de commande</h2>
-<div class="card"><h3>Liste</h3><div class="tw"><table><thead><tr><th>ID Bon de commande</th><th>ID Commande Achat</th><th>Fournisseur</th><th>Condition</th><th>Statut (creeBC, BR)</th></tr></thead><tbody><tr><td class="empty" colspan="5">Aucune donnée : module métier à intégrer.</td></tr></tbody></table></div><div class="bar"><a class="btn" th:href="${liensEcran['creer-bc']}" th:if="${liensEcran.containsKey('creer-bc')}">+ Créer bon de commande</a></div></div>
-
-</main></div></div></body></html>
+<!DOCTYPE html><html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"><head th:replace="~{fragments/head :: head('Bons de commande')}"></head><body><div class="app"><nav th:replace="~{fragments/navigation :: sidebar}"></nav><div><header th:replace="~{fragments/header :: header}"></header><main class="main"><h2>Bons de commande</h2><div th:replace="~{fragments/messages :: messages}"></div><div class="bar"><a sec:authorize="hasRole('SERVICE_ACHAT')" class="btn" th:href="@{/achats/bons-commande/nouveau}">+ Créer un bon de commande</a><a class="btn s" href="">Actualiser</a></div><div class="card"><div class="tw"><table><thead><tr><th>ID BC</th><th>Demande</th><th>Fournisseur</th><th>Date</th><th>Conditions</th><th>Statut</th><th>HT</th><th>TVA</th><th>TTC</th></tr></thead><tbody><tr th:each="r:${commandes}"><td><a th:href="${#authorization.expression('hasRole(''DIRECTION'')')} ? @{/direction/bons-commande/{c}(c=${r.id_bon_commande})} : @{/achats/bons-commande/{c}(c=${r.id_bon_commande})}" th:text="${r.id_bon_commande}"></a></td><td th:text="${r.id_commande_achat}"></td><td th:text="${r.fournisseur}"></td><td th:text="${r.date_creation}"></td><td th:text="${r.condition}"></td><td th:text="${r.statut}"></td><td th:text="${r.total_ht}"></td><td th:text="${r.total_tva}"></td><td th:text="${r.total_ttc}"></td></tr></tbody></table><p class="empty" th:if="${#lists.isEmpty(commandes)}">Aucun enregistrement.</p></div></div></main></div></div></body></html>

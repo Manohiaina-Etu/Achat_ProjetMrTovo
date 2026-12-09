@@ -17,7 +17,7 @@ public class OffreForm {
     @NotNull @Size(max=8000)
     private String conditionVente = "";
     @NotEmpty @Size(max=100) @Valid
-    private List<OffreLigneForm> lignes = new ArrayList<>();
+    private List<@NotNull @Valid OffreLigneForm> lignes = new ArrayList<>();
     public Long getFournisseurId() { return fournisseurId; }
     public void setFournisseurId(Long v) { fournisseurId=v; }
     public LocalDate getDateOffre() { return dateOffre; }

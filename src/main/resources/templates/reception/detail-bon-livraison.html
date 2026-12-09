@@ -1,9 +1,1 @@
-<!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head th:replace="~{fragments/head :: head('Détail bon de livraison')}"></head>
-<body><div class="app">
-<nav th:replace="~{fragments/navigation :: sidebar}"></nav>
-<div><header th:replace="~{fragments/header :: header}"></header>
-<main class="main">
-<h2>Détail bon de livraison</h2><div class="card"><p data-socle>Écran préparé ; module métier à intégrer.</p></div>
-</main></div></div></body></html>
+<!DOCTYPE html><html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"><head th:replace="~{fragments/head :: head('Détail bon de livraison')}"></head><body><div class="app"><nav th:replace="~{fragments/navigation :: sidebar}"></nav><div><header th:replace="~{fragments/header :: header}"></header><main class="main"><h2>Détail bon de livraison</h2><div th:replace="~{fragments/messages :: messages}"></div><div class="card"><dl><dt>BL</dt><dd th:text="${livraison.id_bon_livraison}"></dd><dt>BC</dt><dd th:text="${livraison.id_bon_commande}"></dd><dt>Fournisseur</dt><dd th:text="${livraison.fournisseur}"></dd><dt>Date prévue</dt><dd th:text="${livraison.date_prevue}"></dd><dt>Statut</dt><dd th:text="${livraison.statut}"></dd></dl></div><div class="card"><div class="tw"><table><thead><tr><th>Article</th><th>Quantité annoncée</th><th>Commentaire</th></tr></thead><tbody><tr th:each="r:${lignes}"><td th:text="${r.article}"></td><td th:text="${r.quantite_annoncee}"></td><td th:text="${r.commentaire}"></td></tr></tbody></table><p class="empty" th:if="${#lists.isEmpty(lignes)}">Aucun enregistrement.</p></div></div><a class="btn s" th:href="@{/achats/bons-livraison}">Retour</a></main></div></div></body></html>
