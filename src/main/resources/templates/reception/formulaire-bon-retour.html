@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/head :: head('Ajouter bon de retour')}"></head>
+<body><div class="app">
+<nav th:replace="~{fragments/navigation :: sidebar}"></nav>
+<div><header th:replace="~{fragments/header :: header}"></header>
+<main class="main">
+<p class="note" data-socle>Socle commun : écran préparé. Les données et les actions métier seront intégrées sur les branches de chaque développeur.</p>
+<h2>Ajouter bon de retour</h2>
+<div class="card"><h3>Informations mère</h3><div class="g"><label>BR<select disabled="disabled"><option value="">Sélection disponible après intégration</option></select></label><label>BC<select disabled="disabled"><option value="">Sélection disponible après intégration</option></select></label><label>Fournisseur<input disabled="disabled" type="text"/></label><label>Date création<input disabled="disabled" type="date"/></label><label>Date prévue retour<input disabled="disabled" type="date"/></label><label>Motif<select disabled="disabled"><option value="">Sélection disponible après intégration</option></select></label></div><label>Commentaire<textarea disabled="disabled" rows="3"></textarea></label></div><div class="card"><h3>Lignes</h3><div class="tw"><table id="t5"><thead><tr><th>Produit</th><th>Qté reçue</th><th>Qté acceptée</th><th>Qté refusée</th><th>Qté déjà retournée</th><th>Qté à retourner</th><th>Motif</th><th>Commentaire</th></tr></thead><tbody><tr><td class="empty" colspan="8">Aucune donnée : module métier à intégrer.</td></tr></tbody></table></div><div class="bar"><button class="btn s addrow" data-t="t5" disabled="disabled" title="Fonctionnalité métier à implémenter" type="button">+ Ajouter une ligne</button></div></div><div class="bar"><button class="btn" disabled="disabled" title="Fonctionnalité métier à implémenter" type="button">Enregistrer</button><a class="btn s" th:href="${liensEcran['bons-retour']}" th:if="${liensEcran.containsKey('bons-retour')}">← Retour</a></div>
+
+</main></div></div></body></html>

@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/head :: head('Détail demande')}"></head>
+<body><div class="app">
+<nav th:replace="~{fragments/navigation :: sidebar}"></nav>
+<div><header th:replace="~{fragments/header :: header}"></header>
+<main class="main">
+<p class="note" data-socle>Socle commun : écran préparé. Les données et les actions métier seront intégrées sur les branches de chaque développeur.</p>
+<h2>Détail demande</h2>
+<div class="card"><h3>Informations générales</h3><dl><dt>État actuel</dt><dd>—</dd><dt>Dernière action par</dt><dd>—</dd><dt>Date dernière action</dt><dd>—</dd></dl></div><div class="card"><h3>Informations mère</h3><dl><dt>Demandeur</dt><dd>—</dd><dt>Département</dt><dd>—</dd><dt>Justification</dt><dd>—</dd><dt>Date souhaitée</dt><dd>—</dd><dt>Centre de coût</dt><dd>—</dd></dl></div><div class="card"><h3>Informations filles</h3><div class="tw"><table><thead><tr><th>Article</th><th>Quantité</th><th>Centre de coût</th><th>Désignation</th></tr></thead><tbody><tr><td class="empty" colspan="4">Aucune donnée : module métier à intégrer.</td></tr></tbody></table></div></div><div class="card"><h3>Suivi demande</h3><div class="tw"><table><thead><tr><th>État</th><th>Date</th><th>Statut</th><th>Utilisateur</th><th>Rôle</th><th>Commentaire</th></tr></thead><tbody><tr><td class="empty" colspan="6">Aucune donnée : module métier à intégrer.</td></tr></tbody></table></div></div><div class="bar"><a class="btn s" th:href="${liensEcran['demandes']}" th:if="${liensEcran.containsKey('demandes')}">← Retour</a></div>
+
+</main></div></div></body></html>

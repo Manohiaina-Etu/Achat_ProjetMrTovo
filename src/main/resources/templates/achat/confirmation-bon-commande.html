@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/head :: head('Créer bon de commande')}"></head>
+<body><div class="app">
+<nav th:replace="~{fragments/navigation :: sidebar}"></nav>
+<div><header th:replace="~{fragments/header :: header}"></header>
+<main class="main">
+<p class="note" data-socle>Socle commun : écran préparé. Les données et les actions métier seront intégrées sur les branches de chaque développeur.</p>
+<h2>Créer bon de commande</h2><div class="card"><h3>Rechercher une demande</h3><div class="g"><label>ID Demande<input disabled="disabled" type="text"/></label></div></div>
+<div class="card"><h3>Récapitulatif de l'offre validée par la Direction</h3><dl><dt>ID demande</dt><dd>—</dd><dt>Fournisseur</dt><dd>—</dd><dt>Délai de livraison</dt><dd>—</dd><dt>Délai de paiement</dt><dd>—</dd><dt>Condition</dt><dd>—</dd></dl><br/><div class="tw"><table><thead><tr><th>Produit</th><th>Quantité</th><th>HT</th><th>TVA</th><th>TTC</th></tr></thead><tbody><tr><td class="empty" colspan="5">Aucune donnée : module métier à intégrer.</td></tr></tbody></table></div><p class="tot">Montants disponibles après intégration du module.</p></div><div class="bar"><button class="btn ok" disabled="disabled" title="Fonctionnalité métier à implémenter" type="button">Créer Bon de commande</button><a class="btn s" th:href="${liensEcran['bons-commande']}" th:if="${liensEcran.containsKey('bons-commande')}">← Retour</a></div>
+
+</main></div></div></body></html>

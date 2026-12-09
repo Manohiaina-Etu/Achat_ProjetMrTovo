@@ -17,10 +17,10 @@
     <section class="card">
         <p class="empty" th:if="${#lists.isEmpty(departements)}">Aucun département. Créez le premier pour commencer.</p>
         <div class="table-wrap" th:unless="${#lists.isEmpty(departements)}">
-            <table><thead><tr><th>Nom</th><th>Description</th><th class="actions-heading">Actions</th></tr></thead>
+            <table><thead><tr><th>Nom</th><th>Code</th><th class="actions-heading">Actions</th></tr></thead>
             <tbody><tr th:each="departement : ${departements}">
                 <td class="strong" th:text="${departement.nom}">Nom</td>
-                <td class="muted" th:text="${departement.description != null && !departement.description.isBlank() ? departement.description : '—'}">Description</td>
+                <td class="muted" th:text="${departement.code}">Code</td>
                 <td class="actions"><a class="button small" th:href="@{/departements/{id}/modifier(id=${departement.id})}">Modifier</a>
                     <form th:action="@{/departements/{id}/supprimer(id=${departement.id})}" method="post" onsubmit="return confirm('Supprimer ce département ?');">
                         <button class="button small danger" type="submit">Supprimer</button>

@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/head :: head('Détail facture FAC-001')}"></head>
+<body><div class="app">
+<nav th:replace="~{fragments/navigation :: sidebar}"></nav>
+<div><header th:replace="~{fragments/header :: header}"></header>
+<main class="main">
+<p class="note" data-socle>Socle commun : écran préparé. Les données et les actions métier seront intégrées sur les branches de chaque développeur.</p>
+<h2>Détail facture</h2>
+<div class="card"><h3>Informations générales</h3><dl><dt>ID Facture</dt><dd>—</dd><dt>Fournisseur</dt><dd>—</dd><dt>Date de création</dt><dd>—</dd></dl><dl><dt>ID facture</dt><dd>—</dd><dt>Fournisseur</dt><dd>—</dd><dt>Date de création</dt><dd>—</dd></dl></div><div class="card"><h3>Informations achats</h3><dl><dt>Bon de commande associé</dt><dd>—</dd><dt>Bons de réception associés</dt><dd>—</dd><dt>Bons de retour éventuels</dt><dd>—</dd></dl><dl><dt>Bon de commande</dt><dd>—</dd><dt>Bons de réception</dt><dd>—</dd><dt>Bons de retour</dt><dd>—</dd></dl></div><div class="card"><h3>Détails produits</h3><div class="tw"><table><thead><tr><th>Produit</th><th>Quantité</th><th>Prix unitaire HT</th><th>Montant HT</th><th>TVA</th><th>Montant TVA</th><th>TTC</th></tr></thead><tbody><tr><td class="empty" colspan="7">Aucune donnée : module métier à intégrer.</td></tr></tbody></table></div><p class="tot">Montants disponibles après intégration du module.</p></div><div class="bar"><div class="card"><h3>Récapitulatif financier</h3><dl><dt>Total HT</dt><dd>—</dd><dt>TVA</dt><dd>—</dd><dt>TTC</dt><dd>—</dd></dl></div><a class="btn s" th:href="${liensEcran['factures']}" th:if="${liensEcran.containsKey('factures')}">← Retour</a></div>
+
+</main></div></div></body></html>

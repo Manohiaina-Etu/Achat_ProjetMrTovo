@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/head :: head('Ajouter paiement')}"></head>
+<body><div class="app">
+<nav th:replace="~{fragments/navigation :: sidebar}"></nav>
+<div><header th:replace="~{fragments/header :: header}"></header>
+<main class="main">
+<p class="note" data-socle>Socle commun : écran préparé. Les données et les actions métier seront intégrées sur les branches de chaque développeur.</p>
+<h2>Ajouter paiement</h2>
+<div class="card"><h3>Paiement</h3><div class="g"><label>Facture<select disabled="disabled"><option value="">Sélection disponible après intégration</option></select></label><label>Fournisseur<input disabled="disabled" type="text"/></label><label>Date<input disabled="disabled" type="date"/></label><label>Mode de paiement<select disabled="disabled"><option value="">Sélection disponible après intégration</option></select></label><label>Référence transaction<input disabled="disabled" type="text"/></label><label>Montant du paiement<input disabled="disabled" type="number"/></label><label>Justificatif<input disabled="disabled" type="file"/></label></div><label>Commentaire<textarea disabled="disabled" rows="3"></textarea></label></div><div class="card"><h3>Informations financières</h3><dl><dt>Montant initial de la facture</dt><dd>—</dd><dt>Total des avoirs</dt><dd>—</dd><dt>Montant net à payer</dt><dd>—</dd><dt>Total déjà payé</dt><dd>—</dd><dt>Reste à payer</dt><dd>—</dd></dl><h3>Récapitulatif</h3><dl><dt>Montant du paiement actuel</dt><dd>—</dd><dt>Nouveau total payé</dt><dd>—</dd><dt>Nouveau reste à payer</dt><dd>—</dd></dl></div><div class="bar"><button class="btn" disabled="disabled" title="Fonctionnalité métier à implémenter" type="button">Enregistrer</button><a class="btn s" th:href="${liensEcran['paiements']}" th:if="${liensEcran.containsKey('paiements')}">Annuler</a></div>
+
+</main></div></div></body></html>

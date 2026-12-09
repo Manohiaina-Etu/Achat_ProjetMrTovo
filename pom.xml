@@ -11,8 +11,8 @@
 	<groupId>mg.entreprise</groupId>
 	<artifactId>gestionachats</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name/>
-	<description/>
+	<name>Gestion des achats</name>
+	<description>Gestion des demandes et du service achat</description>
 	<url/>
 	<licenses>
 		<license/>

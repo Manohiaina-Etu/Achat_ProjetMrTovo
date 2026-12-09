@@ -14,6 +14,8 @@
 .env
 .env.*
 !.env.example
+!.env.test.example
+!.env.test.example
 application-local.properties
 application-secret.properties
 application-dev-local.properties
