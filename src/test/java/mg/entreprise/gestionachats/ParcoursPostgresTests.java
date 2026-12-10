@@ -48,9 +48,9 @@ class ParcoursPostgresTests {
     @Autowired DemandeWorkflowService workflow;
     @Autowired EntityManager em;
     @MockitoBean ValidationMontantPort validation;
-    @MockitoBean ConsultationStockPort stock;
+    @MockitoBean MagasinWorkflowService stock;
     @MockitoBean ConsultationBudgetPort budget;
-    @MockitoBean OffreApprouveePort approbation;
+    @MockitoBean mg.entreprise.gestionachats.service.direction.DecisionDirectionServiceImpl approbation;
     String password;
     @BeforeEach void passwords() {
         password=UUID.randomUUID().toString();

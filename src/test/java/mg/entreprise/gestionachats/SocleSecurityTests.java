@@ -69,6 +69,10 @@ class SocleSecurityTests {
     }
 
     @Test void tousLesEcransDuFrontendSontAccessiblesAuBonRole() throws Exception {
+        // Le détail Direction exige un choix en attente; la décision de démonstration
+        // est retirée uniquement dans cette transaction de test, annulée ensuite.
+        Long choixId=jdbc.queryForObject("select id from achats.choix_offres where actif order by id limit 1",Long.class);
+        jdbc.update("delete from achats.decisions_direction where choix_offre_id=?",choixId);
         var logins=Map.of("DEMANDEUR","rakoto.jean","SERVICE_ACHAT","rasoa.marie","FINANCE","andry.hery",
             "COMPTABLE","voahangy.lalao","MAGASIN","tiana.faly","DIRECTION","hery.direction");
         int ecrans=0;
@@ -77,6 +81,10 @@ class SocleSecurityTests {
                 String cible=route.replace("/demandes/detail","/demandes/DA-001").replace("/bons-commande/detail","/bons-commande/BC-001");
                 if(cible.equals("/direction/detail-demande")) cible+="?demande=DA-001";
                 if(cible.equals("/direction/detail-bc")) cible+="?commande=BC-001";
+                if(cible.equals("/magasin/detail-bon-retour")) cible+="?code=RET-001";
+                if(cible.equals("/direction/detail-facture")) cible+="?id="+jdbc.queryForObject("select id from achats.factures where code='FAC-001'",Long.class);
+                if(cible.equals("/direction/detail-paiement")) cible+="?id="+jdbc.queryForObject("select id from achats.paiements where code='PAY-001'",Long.class);
+                if(cible.equals("/direction/detail-validation-offre")) cible+="?choixId="+choixId;
                 mvc.perform(get(cible).with(user(logins.get(role.getKey())).roles(role.getKey())))
                     .andExpect(status().isOk()).andExpect(content().string(containsString("AchatPro")));
                 ecrans++;
