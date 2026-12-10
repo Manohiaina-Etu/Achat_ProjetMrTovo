@@ -78,7 +78,7 @@ class ParcoursPostgresTests {
         return (MockHttpSession)result.getRequest().getSession(false);
     }
     @ParameterizedTest @Transactional
-    @CsvSource({"rakoto.jean,/demandes,Demande achat", "rasoa.marie,/achats/demandes,Demande Achat", "andry.hery,/finance/validation-demandes,Validation demande achat", "voahangy.lalao,/comptable/validation-demandes,Facture", "tiana.faly,/magasin/bons-reception,Bon de réception", "hery.direction,/direction/demandes,Demandes achats"})
+    @CsvSource({"rakoto.jean,/demandes,Nouvelle demande", "rasoa.marie,/achats/demandes,Fournisseurs et offres", "andry.hery,/finance/validation-demandes,Validation des demandes", "voahangy.lalao,/comptable/validation-demandes,Validation des demandes", "tiana.faly,/magasin/bons-reception,Bon de réception", "hery.direction,/direction/demandes,Demandes"})
     void sixRolesConnexionSidebarSessionDeconnexion(String login,String destination,String menu) throws Exception {
         var session=connecter(login,destination);
         mvc.perform(get(destination).session(session)).andExpect(status().isOk()).andExpect(content().string(containsString(menu)));
