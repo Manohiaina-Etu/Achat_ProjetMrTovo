@@ -43,6 +43,12 @@
                                 <th>PU min</th>
                                 <th>PU max</th>
                                 <th>Centre de coût</th>
+                                <th>Budget alloué</th>
+                                <th>Budget consommé</th>
+                                <th>Budget restant</th>
+                                <th>Budget avant affectation</th>
+                                <th>Montant affecté</th>
+                                <th>Budget à relever</th>
                                 <th>Désignation</th>
                             </tr>
                         </thead>
@@ -53,6 +59,12 @@
                                 <td th:text="${l.pu_min_estime}"></td>
                                 <td th:text="${l.pu_max_estime}"></td>
                                 <td th:text="${l.libelle_centre_de_cout}"></td>
+                                <td th:text="${l.budget_alloue != null ? l.budget_alloue + ' Ar' : '—'}"></td>
+                                <td th:text="${l.budget_consomme != null ? l.budget_consomme + ' Ar' : '—'}"></td>
+                                <td th:text="${l.budget_restant != null ? l.budget_restant + ' Ar' : '—'}"></td>
+                                <td th:text="${l.budget_avant_affectation != null ? l.budget_avant_affectation + ' Ar' : '—'}"></td>
+                                <td th:text="${l.montant_affecte != null ? l.montant_affecte + ' Ar' : '—'}"></td>
+                                <td th:text="${l.budget_a_relever != null ? l.budget_a_relever + ' Ar' : '—'}"></td>
                                 <td th:text="${l.designation}"></td>
                             </tr>
                         </tbody>

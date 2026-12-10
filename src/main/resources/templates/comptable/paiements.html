@@ -36,6 +36,7 @@
                                 <th>Mode</th>
                                 <th>Montant</th>
                                 <th>Statut</th>
+                                <th>Décision Finance</th>
                                 <th></th>
                             </tr>
                         </thead>
@@ -48,11 +49,12 @@
                                 <td th:text="${p.mode_paiement}"></td>
                                 <td th:text="${p.montant_paiement} + ' Ar'"></td>
                                 <td><span class="badge" th:text="${p.statut}"></span></td>
+                                <td th:text="${p.commentaire_validation}"></td>
                                 <td><a class="button small"
                                         th:href="@{/comptable/paiements/{id}(id=${p.id})}">Détail</a></td>
                             </tr>
                             <tr th:if="${#lists.isEmpty(paiements)}">
-                                <td colspan="8" class="empty">Aucun paiement enregistré.</td>
+                                <td colspan="9" class="empty">Aucun paiement enregistré.</td>
                             </tr>
                         </tbody>
                     </table>

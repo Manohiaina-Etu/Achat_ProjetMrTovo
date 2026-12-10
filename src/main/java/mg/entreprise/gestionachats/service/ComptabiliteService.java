@@ -1,8 +1,9 @@
 package mg.entreprise.gestionachats.service;
 
-import mg.entreprise.gestionachats.entity.Paiement;
-import mg.entreprise.gestionachats.repository.FactureRepository;
-import mg.entreprise.gestionachats.repository.PaiementRepository;
+import mg.entreprise.gestionachats.entity.paiement.Paiement;
+import mg.entreprise.gestionachats.repository.facture.FactureRepository;
+import mg.entreprise.gestionachats.repository.paiement.PaiementRepository;
+
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,13 +40,123 @@ public class ComptabiliteService {
 
     @Transactional(readOnly = true)
     public List<Map<String, Object>> avoirs() {
-        return jdbc.queryForList("select * from achats.v_avoirs order by date_avoir desc, id desc");
+        return jdbc.queryForList("""
+            select v.*, a.valide_par_id, a.date_decision, a.commentaire_validation
+              from achats.v_avoirs v join achats.avoirs a on a.id=v.id
+             order by v.date_avoir desc, v.id desc
+            """);
     }
 
     @Transactional(readOnly = true)
     public List<Map<String, Object>> paiements() {
-        return jdbc.queryForList("select * from achats.v_paiements_details order by date_paiement desc, id desc");
+        return jdbc.queryForList("""
+            select v.*, p.valide_par_id, p.date_decision, p.commentaire_validation
+              from achats.v_paiements_details v join achats.paiements p on p.id=v.id
+             order by v.date_paiement desc, v.id desc
+            """);
     }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> avoirsAValider() {
+        return jdbc.queryForList("""
+            select a.id, a.code, f.code as facture, fo.nom as fournisseur, a.date_avoir,
+                   a.motif, a.commentaire, u.nom as cree_par, retour.code as bon_retour,
+                   string_agg(art.nom || ' × ' || al.quantite, ', ' order by art.nom) as articles,
+                   coalesce(sum(al.quantite * al.prix_unitaire_ht * (1 + al.taux_tva / 100)), 0)::numeric(16,2) as montant_ttc
+              from achats.avoirs a join achats.factures f on f.id=a.facture_id
+              join achats.utilisateurs u on u.id=a.cree_par_id
+              join achats.fournisseurs fo on fo.id=f.fournisseur_id
+              left join achats.bons_retour retour on retour.id=a.bon_retour_id
+              left join achats.avoir_lignes al on al.avoir_id=a.id
+              left join achats.facture_lignes fl on fl.id=al.facture_ligne_id
+              left join achats.articles art on art.id=fl.article_id
+             where a.statut='EN_ATTENTE'
+             group by a.id, f.code, fo.nom, u.nom, retour.code
+             order by a.cree_le, a.id
+            """);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> paiementsAValider() {
+        return jdbc.queryForList("""
+            select p.id, p.code, f.code as facture, fo.nom as fournisseur, p.date_paiement,
+                   p.mode_paiement, p.reference_transaction, p.montant_paye, p.justificatif,
+                   p.commentaire, u.nom as cree_par
+              from achats.paiements p join achats.factures f on f.id=p.facture_id
+              join achats.fournisseurs fo on fo.id=f.fournisseur_id
+              join achats.utilisateurs u on u.id=p.cree_par_id
+             where p.statut='EN_ATTENTE'
+             order by p.cree_le, p.id
+            """);
+    }
+
+    @Transactional
+    public void deciderAvoir(Long avoirId, Long financeurId, boolean accepter, String commentaire) {
+        verifierFinanceurDistinct(financeurId);
+        if (accepter) {
+            jdbc.queryForObject("select f.id from achats.avoirs a join achats.factures f on f.id=a.facture_id where a.id=? and a.statut='EN_ATTENTE' for update of f", Long.class, avoirId);
+            verifierRetourAuMomentValidation(avoirId);
+        }
+        String nouveauStatut = accepter ? "VALIDE" : "REFUSE";
+        int modifie = jdbc.update("""
+            update achats.avoirs
+               set statut=?, valide_par_id=?, date_decision=current_timestamp, commentaire_validation=?
+             where id=? and statut='EN_ATTENTE' and cree_par_id<>?
+            """, nouveauStatut, financeurId, safe(commentaire), avoirId, financeurId);
+        if (modifie != 1) throw new IllegalArgumentException("Avoir introuvable, déjà traité ou créé par ce compte Finance.");
+    }
+
+    private void verifierRetourAuMomentValidation(Long avoirId) {
+        Map<String,Object> avoir = jdbc.queryForMap("select bon_retour_id from achats.avoirs where id=? and statut='EN_ATTENTE' for update", avoirId);
+        Long retourId = (Long) avoir.get("bon_retour_id");
+        if (retourId == null) return;
+        String statut = jdbc.queryForObject("select statut from achats.bons_retour where id=? for update", String.class, retourId);
+        if (!List.of("VALIDE", "EFFECTUE").contains(statut))
+            throw new IllegalArgumentException("Le bon de retour associé doit encore être validé pour approuver l’avoir.");
+    }
+
+    @Transactional
+    public void deciderPaiement(Long paiementId, Long financeurId, boolean accepter, String commentaire) {
+        verifierFinanceurDistinct(financeurId);
+        if (accepter) verifierSoldeAuMomentValidation(paiementId);
+        String nouveauStatut = accepter ? "VALIDE" : "REFUSE";
+        int modifie = jdbc.update("""
+            update achats.paiements
+               set statut=?, valide_par_id=?, date_decision=current_timestamp, commentaire_validation=?
+             where id=? and statut='EN_ATTENTE' and cree_par_id<>?
+            """, nouveauStatut, financeurId, safe(commentaire), paiementId, financeurId);
+        if (modifie != 1) throw new IllegalArgumentException("Paiement introuvable, déjà traité ou créé par ce compte Finance.");
+    }
+
+    private void verifierSoldeAuMomentValidation(Long paiementId) {
+        Map<String,Object> paiement = jdbc.queryForMap("""
+            select facture_id, montant_paye, reference_transaction, justificatif from achats.paiements
+             where id=? and statut='EN_ATTENTE' for update
+            """, paiementId);
+        Long factureId = ((Number) paiement.get("facture_id")).longValue();
+        String reference = (String) paiement.get("reference_transaction");
+        String justificatif = (String) paiement.get("justificatif");
+        if ((reference == null || reference.isBlank()) && (justificatif == null || justificatif.isBlank()))
+            throw new IllegalArgumentException("Ajoute une référence bancaire ou un justificatif avant de valider ce paiement.");
+        jdbc.queryForObject("select id from achats.factures where id=? for update", Long.class, factureId);
+        BigDecimal reste = jdbc.queryForObject("select reste_a_payer from achats.v_factures where id=?", BigDecimal.class, factureId);
+        BigDecimal autresEnAttente = jdbc.queryForObject("""
+            select coalesce(sum(montant_paye),0) from achats.paiements
+             where facture_id=? and id<>? and statut='EN_ATTENTE'
+            """, BigDecimal.class, factureId, paiementId);
+        if (((BigDecimal) paiement.get("montant_paye")).compareTo(reste.subtract(autresEnAttente).max(BigDecimal.ZERO)) > 0)
+            throw new IllegalArgumentException("Le solde de la facture a changé : corrige ou refuse ce paiement avant validation.");
+    }
+
+    private void verifierFinanceurDistinct(Long financeurId) {
+        Long autorise = jdbc.queryForObject("""
+            select count(*) from achats.utilisateurs u join achats.roles r on r.id=u.role_id
+             where u.id=? and u.actif=true and r.code='FINANCE'
+            """, Long.class, financeurId);
+        if (autorise == null || autorise != 1) throw new IllegalArgumentException("Seul un compte Finance actif peut traiter cette demande.");
+    }
+
+    private String safe(String value) { return value == null ? "" : value.trim(); }
 
     @Transactional(readOnly = true)
     public Map<String, Object> paiement(Long id) {
@@ -93,8 +204,8 @@ public class ComptabiliteService {
                                round(fl.quantite*fl.prix_unitaire_ht,2) as montant_ht,
                                round(fl.quantite*fl.prix_unitaire_ht*fl.taux_tva/100,2) as montant_tva,
                                round(fl.quantite*fl.prix_unitaire_ht*(1+fl.taux_tva/100),2) as montant_ttc,
-                               coalesce((select sum(al.quantite) from achats.avoir_lignes al join achats.avoirs av on av.id=al.avoir_id where al.facture_ligne_id=fl.id and av.statut<>'ANNULE'),0) as quantite_creditee,
-                               greatest(fl.quantite-coalesce((select sum(al.quantite) from achats.avoir_lignes al join achats.avoirs av on av.id=al.avoir_id where al.facture_ligne_id=fl.id and av.statut<>'ANNULE'),0),0) as quantite_restante
+                               coalesce((select sum(al.quantite) from achats.avoir_lignes al join achats.avoirs av on av.id=al.avoir_id where al.facture_ligne_id=fl.id and av.statut in ('EN_ATTENTE','VALIDE')),0) as quantite_creditee,
+                               greatest(fl.quantite-coalesce((select sum(al.quantite) from achats.avoir_lignes al join achats.avoirs av on av.id=al.avoir_id where al.facture_ligne_id=fl.id and av.statut in ('EN_ATTENTE','VALIDE')),0),0) as quantite_restante
                           from achats.facture_lignes fl join achats.articles a on a.id=fl.article_id
                          where fl.facture_id=? order by fl.id
                         """,
@@ -182,7 +293,7 @@ public class ComptabiliteService {
                     bonRetourId);
         String code = "AV-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         Long avoirId = jdbc.queryForObject(
-                "insert into achats.avoirs(code,facture_id,bon_reception_id,bon_retour_id,date_avoir,motif,commentaire,statut,cree_par_id) values(?,?,?,?,?,?,?,'VALIDE',?) returning id",
+                "insert into achats.avoirs(code,facture_id,bon_reception_id,bon_retour_id,date_avoir,motif,commentaire,statut,cree_par_id) values(?,?,?,?,?,?,?,'EN_ATTENTE',?) returning id",
                 Long.class, code, factureId, receptionId, bonRetourId, date, motif.trim(),
                 commentaire == null ? "" : commentaire, utilisateurId);
         Set<Long> uniques = new HashSet<>(factureLigneIds);
@@ -193,17 +304,41 @@ public class ComptabiliteService {
             Long lineId = factureLigneIds.get(i);
             BigDecimal q = quantites.get(i);
             if (q == null || q.signum() <= 0) continue;
-            Map<String, Object> line = jdbc.queryForMap(
-                    "select facture_id,quantite,prix_unitaire_ht,taux_tva from achats.facture_lignes where id=?",
-                    lineId);
+            Map<String, Object> line = jdbc.queryForMap("select facture_id,quantite,prix_unitaire_ht,taux_tva,bon_reception_ligne_id from achats.facture_lignes where id=? for update", lineId);
             if (!factureId.equals(((Number) line.get("facture_id")).longValue()))
                 throw new IllegalArgumentException("La ligne choisie ne dÃ©pend pas de la facture.");
+            BigDecimal dejaCreditee = jdbc.queryForObject("""
+                select coalesce(sum(al.quantite),0) from achats.avoir_lignes al
+                join achats.avoirs av on av.id=al.avoir_id
+                where al.facture_ligne_id=? and av.statut in ('EN_ATTENTE','VALIDE')
+                """, BigDecimal.class, lineId);
+            BigDecimal reste = ((BigDecimal) line.get("quantite")).subtract(dejaCreditee);
+            if (q.compareTo(reste) > 0)
+                throw new IllegalArgumentException("La quantité dépasse le reste créditable de cette ligne.");
             if (bonRetourId != null) {
                 Long receptionLine = jdbc.queryForObject(
                         "select brl.id from achats.bons_retour_lignes brtl join achats.bons_reception_lignes brl on brl.id=brtl.bon_reception_ligne_id join achats.facture_lignes fl on fl.bon_reception_ligne_id=brl.id where brtl.bon_retour_id=? and fl.id=?",
                         Long.class, bonRetourId, lineId);
                 if (receptionLine == null)
                     throw new IllegalArgumentException("La ligne ne correspond pas au bon de retour sÃ©lectionnÃ©.");
+            }
+            if (bonRetourId != null) {
+                Map<String,Object> retour = jdbc.queryForMap("""
+                    select brtl.quantite_a_retourner, br.statut
+                      from achats.bons_retour_lignes brtl
+                      join achats.bons_retour br on br.id=brtl.bon_retour_id
+                     where brtl.bon_retour_id=? and brtl.bon_reception_ligne_id=?
+                    """, bonRetourId, line.get("bon_reception_ligne_id"));
+                if (!List.of("VALIDE", "EFFECTUE").contains(retour.get("statut")))
+                    throw new IllegalArgumentException("Le bon de retour doit être validé avant la création de l’avoir.");
+                BigDecimal dejaCrediteeRetour = jdbc.queryForObject("""
+                    select coalesce(sum(al.quantite),0) from achats.avoir_lignes al
+                    join achats.avoirs av on av.id=al.avoir_id
+                    where av.bon_retour_id=? and al.facture_ligne_id=? and av.statut in ('EN_ATTENTE','VALIDE')
+                    """, BigDecimal.class, bonRetourId, lineId);
+                BigDecimal retourRestant = ((BigDecimal) retour.get("quantite_a_retourner")).subtract(dejaCrediteeRetour);
+                if (q.compareTo(retourRestant) > 0)
+                    throw new IllegalArgumentException("La quantité créditée dépasse celle du bon de retour.");
             }
             jdbc.update(
                     "insert into achats.avoir_lignes(avoir_id,facture_ligne_id,quantite,prix_unitaire_ht,taux_tva) values(?,?,?,?,?)",

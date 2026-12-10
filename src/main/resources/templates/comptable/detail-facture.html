@@ -69,7 +69,9 @@
                     <p>Montant des avoirs validés : <b th:text="${facture.total_avoirs} + ' Ar'"></b></p>
                     <p>Montant net à payer : <b th:text="${facture.montant_net_a_payer} + ' Ar'"></b></p>
                     <p>Total payé : <b th:text="${facture.total_paye} + ' Ar'"></b></p>
-                    <p>Reste à payer : <b th:text="${facture.reste_a_payer} + ' Ar'"></b></p><a class="button"
+                    <p>Reste à payer : <b th:text="${facture.reste_a_payer} + ' Ar'"></b></p>
+                    <p th:if="${facture.montant_trop_paye > 0}">Trop-perçu à régulariser : <b
+                            th:text="${facture.montant_trop_paye} + ' Ar'"></b></p><a class="button"
                         th:href="@{/comptable/avoirs/nouveau(factureId=${facture.id})}">Créer un avoir</a> <a
                         class="button" th:href="@{/comptable/paiements/nouveau}">Saisir un paiement</a>
                 </div>

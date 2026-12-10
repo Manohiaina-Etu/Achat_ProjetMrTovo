@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Avoirs et paiements à valider | Finance</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div class="shell">
+    <header class="topbar"><a class="brand" th:href="@{/}">AchatPro</a>
+        <nav th:replace="~{fragments/navigation :: finance('validations-comptables')}"></nav>
+        <span th:text="${roleAffiche} + ' · ' + ${nomAffiche}">Finance</span>
+    </header>
+    <main class="content stack">
+        <div class="page-header"><div>
+            <p class="eyebrow">Contrôle comptable</p>
+            <h1>Avoirs et paiements à valider</h1>
+            <p class="muted">Valide uniquement les pièces justificatives vérifiées. Un refus doit être motivé.</p>
+        </div></div>
+        <div class="alert success" th:if="${succes}" th:text="${succes}"></div>
+        <div class="alert" th:if="${erreur}" th:text="${erreur}"></div>
+        <section class="card">
+            <h2 class="card-title">Avoirs en attente</h2>
+            <div class="table-wrap"><table>
+                <thead><tr><th>Avoir</th><th>Facture</th><th>Fournisseur</th><th>Créé par</th><th>Date</th><th>Motif</th><th>Articles / quantités</th><th>Bon de retour</th><th>Crédit TTC</th><th>Décision</th></tr></thead>
+                <tbody>
+                <tr th:each="a : ${avoirs}">
+                    <td th:text="${a.code}"></td><td th:text="${a.facture}"></td><td th:text="${a.fournisseur}"></td>
+                    <td th:text="${a.cree_par}"></td><td th:text="${a.date_avoir}"></td><td th:text="${a.motif}"></td><td th:text="${a.articles}"></td><td th:text="${a.bon_retour ?: '—'}"></td><td th:text="${a.montant_ttc} + ' Ar'"></td>
+                    <td><form method="post" th:action="@{/finance/avoirs/{id}/decision(id=${a.id})}" class="form-grid">
+                        <input type="text" name="commentaire" maxlength="500" placeholder="Motif obligatoire si refusé" required>
+                        <button class="button small primary" name="accepte" value="true" formnovalidate>Valider</button>
+                        <button class="button small" name="accepte" value="false">Refuser</button>
+                    </form></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(avoirs)}"><td colspan="10" class="empty">Aucun avoir en attente.</td></tr>
+                </tbody>
+            </table></div>
+        </section>
+        <section class="card">
+            <h2 class="card-title">Paiements en attente</h2>
+            <div class="table-wrap"><table>
+                <thead><tr><th>Paiement</th><th>Facture</th><th>Fournisseur</th><th>Créé par</th><th>Date</th><th>Mode</th><th>Référence</th><th>Justificatif</th><th>Montant</th><th>Décision</th></tr></thead>
+                <tbody>
+                <tr th:each="p : ${paiements}">
+                    <td th:text="${p.code}"></td><td th:text="${p.facture}"></td><td th:text="${p.fournisseur}"></td>
+                    <td th:text="${p.cree_par}"></td><td th:text="${p.date_paiement}"></td><td th:text="${p.mode_paiement}"></td><td th:text="${p.reference_transaction}"></td><td th:text="${p.justificatif}"></td>
+                    <td th:text="${p.montant_paye} + ' Ar'"></td>
+                    <td><form method="post" th:action="@{/finance/paiements/{id}/decision(id=${p.id})}" class="form-grid">
+                        <input type="text" name="commentaire" maxlength="500" placeholder="Motif obligatoire si refusé" required>
+                        <button class="button small primary" name="accepte" value="true" formnovalidate>Valider</button>
+                        <button class="button small" name="accepte" value="false">Refuser</button>
+                    </form></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(paiements)}"><td colspan="10" class="empty">Aucun paiement en attente.</td></tr>
+                </tbody>
+            </table></div>
+        </section>
+    </main>
+</div>
+</body>
+</html>

@@ -36,6 +36,7 @@
                                 <th>Total TTC</th>
                                 <th>Avoirs</th>
                                 <th>Payé</th>
+                                <th>Trop-perçu</th>
                                 <th>Reste à payer</th>
                                 <th>Statut</th>
                             </tr>
@@ -50,11 +51,13 @@
                                 <td th:text="${f.montant_initial_ttc} + ' Ar'"></td>
                                 <td th:text="${f.total_avoirs} + ' Ar'"></td>
                                 <td th:text="${f.total_paye} + ' Ar'"></td>
+                                <td th:text="${f.montant_trop_paye} + ' Ar'"></td>
                                 <td th:text="${f.reste_a_payer} + ' Ar'"></td>
-                                <td><span class="badge" th:text="${f.statut_paiement}"></span></td>
+                                <td><span class="badge" th:classappend="${f.montant_trop_paye > 0} ? ' overpaid' : ''"
+                                          th:text="${f.statut_paiement}"></span></td>
                             </tr>
                             <tr th:if="${#lists.isEmpty(factures)}">
-                                <td colspan="9" class="empty">Aucune facture enregistrée.</td>
+                                <td colspan="10" class="empty">Aucune facture enregistrée.</td>
                             </tr>
                         </tbody>
                     </table>
@@ -62,8 +65,8 @@
             </section>
             <section class="card">
                 <h2 class="card-title">Avoirs enregistrés</h2>
-                <div class="table-wrap"><table><thead><tr><th>Avoir</th><th>Facture</th><th>Réception</th><th>Bon de retour</th><th>Date</th><th>Motif</th><th>Total TTC</th><th>Statut</th></tr></thead>
-                    <tbody><tr th:each="a : ${avoirs}"><td th:text="${a.id_avoir}"></td><td th:text="${a.id_facture}"></td><td th:text="${a.id_bon_reception}"></td><td th:text="${a.id_bon_retour}"></td><td th:text="${a.date_avoir}"></td><td th:text="${a.motif}"></td><td th:text="${a.total_ttc} + ' Ar'"></td><td><span class="badge" th:text="${a.statut}"></span></td></tr><tr th:if="${#lists.isEmpty(avoirs)}"><td colspan="8" class="empty">Aucun avoir enregistré.</td></tr></tbody>
+                <div class="table-wrap"><table><thead><tr><th>Avoir</th><th>Facture</th><th>Réception</th><th>Bon de retour</th><th>Date</th><th>Motif</th><th>Total TTC</th><th>Statut</th><th>Décision Finance</th></tr></thead>
+                    <tbody><tr th:each="a : ${avoirs}"><td th:text="${a.id_avoir}"></td><td th:text="${a.id_facture}"></td><td th:text="${a.id_bon_reception}"></td><td th:text="${a.id_bon_retour}"></td><td th:text="${a.date_avoir}"></td><td th:text="${a.motif}"></td><td th:text="${a.total_ttc} + ' Ar'"></td><td><span class="badge" th:text="${a.statut}"></span></td><td th:text="${a.commentaire_validation}"></td></tr><tr th:if="${#lists.isEmpty(avoirs)}"><td colspan="9" class="empty">Aucun avoir enregistré.</td></tr></tbody>
                 </table></div>
             </section>
             <div class="toolbar"><a class="button" th:href="@{/comptable/avoirs/nouveau}">Saisir un avoir</a><a

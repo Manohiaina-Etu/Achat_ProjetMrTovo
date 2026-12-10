@@ -1,79 +1,55 @@
 package mg.entreprise.gestionachats.entity.facture;
 
 import jakarta.persistence.*;
-import java.math.BigDecimal;
-import java.time.*;
-import org.hibernate.annotations.DynamicInsert;
-import mg.entreprise.gestionachats.entity.facture.Facture;
-import mg.entreprise.gestionachats.entity.reception.BonReception;
-import mg.entreprise.gestionachats.entity.reception.BonRetour;
-import mg.entreprise.gestionachats.entity.referentiel.Utilisateur;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
 
 @Entity
-@DynamicInsert
 @Table(name = "avoirs", schema = "achats")
 public class Avoir {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id", nullable = false)
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    @Column(name = "code", nullable = false, length = 40)
+    @Column(nullable = false, unique = true, length = 40)
     private String code;
     @Column(name = "facture_id", nullable = false)
     private Long factureId;
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "facture_id", insertable = false, updatable = false)
-    private Facture facture;
-    @Column(name = "bon_reception_id", nullable = true)
+    @Column(name = "bon_reception_id")
     private Long bonReceptionId;
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "bon_reception_id", insertable = false, updatable = false)
-    private BonReception bonReception;
-    @Column(name = "bon_retour_id", nullable = true)
+    @Column(name = "bon_retour_id")
     private Long bonRetourId;
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "bon_retour_id", insertable = false, updatable = false)
-    private BonRetour bonRetour;
     @Column(name = "date_avoir", nullable = false)
     private LocalDate dateAvoir;
-    @Column(name = "motif", nullable = false, columnDefinition = "text")
+    @Column(nullable = false)
     private String motif;
-    @Column(name = "commentaire", nullable = false, columnDefinition = "text")
+    @Column(nullable = false)
     private String commentaire = "";
-    @Column(name = "statut", nullable = false, length = 20)
-    private String statut;
+    @Column(nullable = false)
+    private String statut = "EN_ATTENTE";
     @Column(name = "cree_par_id", nullable = false)
     private Long creeParId;
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "cree_par_id", insertable = false, updatable = false)
-    private Utilisateur creePar;
-    @Column(name = "cree_le", nullable = false)
-    private OffsetDateTime creeLe = OffsetDateTime.now();
+    @Column(name = "cree_le", insertable = false, updatable = false)
+    private OffsetDateTime creeLe;
 
+    public Avoir() {}
     public Long getId() { return id; }
-    public void setId(Long value) { this.id = value; }
+    public void setId(Long id) { this.id = id; }
     public String getCode() { return code; }
-    public void setCode(String value) { this.code = value; }
+    public void setCode(String code) { this.code = code; }
     public Long getFactureId() { return factureId; }
-    public void setFactureId(Long value) { this.factureId = value; }
-    public Facture getFacture() { return facture; }
+    public void setFactureId(Long factureId) { this.factureId = factureId; }
     public Long getBonReceptionId() { return bonReceptionId; }
-    public void setBonReceptionId(Long value) { this.bonReceptionId = value; }
-    public BonReception getBonReception() { return bonReception; }
+    public void setBonReceptionId(Long bonReceptionId) { this.bonReceptionId = bonReceptionId; }
     public Long getBonRetourId() { return bonRetourId; }
-    public void setBonRetourId(Long value) { this.bonRetourId = value; }
-    public BonRetour getBonRetour() { return bonRetour; }
+    public void setBonRetourId(Long bonRetourId) { this.bonRetourId = bonRetourId; }
     public LocalDate getDateAvoir() { return dateAvoir; }
-    public void setDateAvoir(LocalDate value) { this.dateAvoir = value; }
+    public void setDateAvoir(LocalDate dateAvoir) { this.dateAvoir = dateAvoir; }
     public String getMotif() { return motif; }
-    public void setMotif(String value) { this.motif = value; }
+    public void setMotif(String motif) { this.motif = motif; }
     public String getCommentaire() { return commentaire; }
-    public void setCommentaire(String value) { this.commentaire = value; }
+    public void setCommentaire(String commentaire) { this.commentaire = commentaire; }
     public String getStatut() { return statut; }
-    public void setStatut(String value) { this.statut = value; }
+    public void setStatut(String statut) { this.statut = statut; }
     public Long getCreeParId() { return creeParId; }
-    public void setCreeParId(Long value) { this.creeParId = value; }
-    public Utilisateur getCreePar() { return creePar; }
+    public void setCreeParId(Long creeParId) { this.creeParId = creeParId; }
     public OffsetDateTime getCreeLe() { return creeLe; }
-    public void setCreeLe(OffsetDateTime value) { this.creeLe = value; }
 }

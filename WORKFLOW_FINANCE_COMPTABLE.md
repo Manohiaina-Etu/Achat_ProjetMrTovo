@@ -1,62 +1,63 @@
 # Workflow Finance et Comptabilité
 
-Ce document décrit le circuit métier prévu par `achats_database.sql` et les points d’entrée backend ajoutés au prototype.
+## Parcours général
 
-## 1. Rôle Finance
+Demande d’achat → validation du montant par Finance → comparaison des offres et choix par Finance ou Comptable → décision finale de la Direction → bon de commande → réception → facture → avoir éventuel → paiement.
 
-1. Le demandeur crée une demande d’achat et la transmet au circuit de validation.
-2. Le montant estimé détermine le validateur selon `circuits_validation_montant` : le jeu de données SQL affecte les montants inférieurs à 1 000 000 Ar au Comptable et les montants à partir de 1 000 000 Ar à Finance.
-3. Finance consulte le détail de la demande, vérifie les montants estimés et les centres de coût, puis enregistre une décision dans `validations_montant` et l’événement associé dans `historique_demandes`.
-4. Après la validation du montant et le choix d’une offre, Finance compare les offres (`v_offres_fournisseur_totaux`) et enregistre le choix dans `choix_offres`.
-5. La Direction prend la décision finale sur l’offre. En cas d’acceptation, le Service Achat peut créer le bon de commande.
+Les nouvelles validations de montant sont affectées à Finance. Le Comptable ne valide plus cette étape ; il intervient ensuite sur les factures, avoirs et paiements.
 
-## 2. Rôle Comptable
+Finance et Comptable peuvent proposer une offre. La proposition la plus récente devient la proposition active présentée à la Direction ; les propositions précédentes restent enregistrées. La Direction accepte ou refuse l’offre selon le traitement prévu par DEV3. L’application ne doit pas créer de bon de commande avant la décision de la Direction.
 
-1. **Facture** : à partir d’un bon de commande et des bons de réception, saisir la facture et ses lignes. Seules les quantités acceptées à la réception peuvent être facturées. Les totaux HT, TVA et TTC sont calculés à partir des lignes.
-2. **Avoir** : rattacher l’avoir à la facture, et si disponible au bon de réception/retour. Les quantités créditées ne doivent pas dépasser les quantités facturées restantes. Un avoir validé réduit la dette nette ; il n’est pas un paiement.
-3. **Paiement** : saisir un paiement total ou partiel en espèces, par virement ou par chèque. Le montant ne peut dépasser le reste à payer disponible. Le paiement est créé en `EN_ATTENTE` pour validation et prise en compte financière.
-4. Le suivi de facture distingue montant initial, avoirs validés, net à payer, paiements validés et reste à payer.
+## Finance
 
-## 3. Écrans du prototype
+1. Examiner les montants estimés et les centres de coût sur `/finance/validation-demandes`.
+2. Valider ou refuser la demande selon le circuit configuré.
+3. Comparer les offres sur `/finance/validation-offres` et éventuellement proposer une offre.
+4. Traiter les avoirs et les paiements comptables en attente sur `/finance/validations-comptables`.
+5. Motiver chaque refus. Le compte Finance qui a créé l’avoir ou le paiement ne peut pas approuver sa propre pièce.
 
-Les écrans Finance et Comptable sont intégrés comme vues Thymeleaf dans `src/main/resources/templates/finance/` et `.../comptable/`. Ils sont servis par Spring Boot et chargent les données du schéma.
+Un avoir validé diminue le montant net dû. Un paiement validé augmente le montant payé. Les pièces refusées ne sont pas incluses dans les soldes de facture.
 
-## 4. Backend livré dans ce lot
+## Comptable
 
-Les entités JPA `Facture`, `Avoir` et `Paiement`, leurs repositories et le contrôleur/service de comptabilité ciblent le schéma PostgreSQL `achats`.
+1. Examiner les demandes qui lui sont affectées par le circuit de validation.
+2. Comparer les offres et proposer une offre, si nécessaire.
+3. Créer une facture à partir des quantités acceptées dans les bons de réception.
+4. Pour un avoir, sélectionner la facture, indiquer les lignes et quantités à créditer, préciser le motif et rattacher un bon de retour validé si disponible.
+5. Saisir un paiement et son justificatif ou sa référence. L’avoir ou le paiement reste en attente jusqu’à la décision de Finance.
+6. Suivre les montants initiaux, les avoirs validés, les paiements validés, le reste à payer et les éventuels trop-perçus.
 
-| Méthode | Route | Fonction |
+Les quantités d’avoir sont plafonnées côté serveur au reliquat de la ligne de facture. Si un bon de retour est rattaché, il doit être validé ou effectué, correspondre aux lignes concernées et couvrir la quantité créditée.
+
+## Décision de la Direction
+
+La Direction reste responsable de la décision finale sur la proposition active. L’écran et les règles d’acceptation/refus définitifs sont coordonnés avec DEV3 et ne sont pas modifiés dans ce lot.
+
+## Routes principales
+
+| Rôle | Route | Usage |
 |---|---|---|
-| GET | `/api/comptabilite/factures` | Liste issue de `achats.v_factures` |
-| GET | `/api/comptabilite/factures/{id}` | Détail et soldes calculés |
-| GET | `/api/comptabilite/avoirs` | Liste issue de `achats.v_avoirs` |
-| GET | `/api/comptabilite/paiements` | Liste détaillée issue de `achats.v_paiements_details` |
-| POST | `/api/comptabilite/paiements` | Création d’un paiement en attente |
+| Finance | `/finance/validation-demandes` | Demandes à valider |
+| Finance | `/finance/validation-offres` | Comparer et proposer une offre |
+| Finance | `/finance/validations-comptables` | Valider ou refuser avoirs et paiements |
+| Comptable | `/comptable/validation-demandes` | Demandes affectées au Comptable |
+| Comptable | `/comptable/validation-offres` | Comparer et proposer une offre |
+| Comptable | `/comptable/factures` | Factures, soldes et avoirs |
+| Comptable | `/comptable/factures/nouvelle` | Créer une facture |
+| Comptable | `/comptable/avoirs/nouveau` | Saisir un avoir |
+| Comptable | `/comptable/paiements` | Suivre les paiements |
+| Comptable | `/comptable/paiements/nouveau` | Saisir un paiement |
 
-Pages intégrées : `/finance/validation-demandes`, `/finance/demandes/{code}`, `/finance/validation-offres`, `/comptable/validation-demandes`, `/comptable/demandes/{code}`, `/comptable/validation-offres`, `/comptable/factures`, `/comptable/factures/nouvelle`, `/comptable/factures/{id}`, `/comptable/avoirs/nouveau`, `/comptable/paiements`, `/comptable/paiements/nouveau` et `/comptable/paiements/{id}`.
+## Mise à niveau de la base
 
-Exemple de création (JSON) :
+Sur une base existante, appliquer une fois la migration additive avant de démarrer la nouvelle version :
 
-```json
-{
-  "factureId": 1,
-  "datePaiement": "2026-12-10",
-  "modePaiement": "VIREMENT_BANCAIRE",
-  "referenceTransaction": "VIR-2026-001",
-  "montantPaye": 100000,
-  "justificatif": "Virement bancaire",
-  "commentaire": "Acompte fournisseur",
-  "utilisateurId": 4
-}
+```powershell
+psql -U votre_utilisateur -d gestionachats -v ON_ERROR_STOP=1 -f database/Dev2-comptabilite-validation.sql
 ```
 
-La création refuse les références invalides, les dates futures, les modes non reconnus et les montants supérieurs au solde non engagé. Le schéma SQL conserve également ses propres contraintes et triggers.
+Pour une nouvelle base, le script `database/achats_database.sql` inclut déjà les colonnes d’approbation et les statuts `REFUSE`.
 
-## 5. Configuration et prochaine étape d’intégration
+## Tests réalisés
 
-1. Créer la base PostgreSQL puis exécuter `achats_database.sql` (il crée le schéma `achats`, les vues, règles et données d’exemple).
-2. Configurer `DB_URL`, `DB_USERNAME` et `DB_PASSWORD` dans `.env` selon `.env.example`, puis démarrer Spring Boot.
-3. Les comptes de démonstration du script SQL n’ont pas de mot de passe. Les routes Finance/Comptable sont accessibles dans ce prototype ; ajouter une authentification et des autorisations par rôle avant un déploiement.
-4. Le justificatif de paiement est enregistré comme texte de référence ; le transfert de fichiers n’est pas implémenté.
-
-Le script SQL signale lui-même que ses comptes de démonstration n’ont pas de mot de passe : ne pas exposer ces routes comme un système authentifié en production.
+Les tests d’intégration vérifient la séparation des rôles Finance/Comptable, l’approbation et le refus de pièces, et le rejet d’une quantité d’avoir excessive. Les tests s’exécutent sur `gestionachats_test`, une base distincte de la base partagée de développement.

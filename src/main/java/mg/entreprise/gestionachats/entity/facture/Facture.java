@@ -1,53 +1,40 @@
 package mg.entreprise.gestionachats.entity.facture;
 
 import jakarta.persistence.*;
-import java.math.BigDecimal;
-import java.time.*;
-import org.hibernate.annotations.DynamicInsert;
-import mg.entreprise.gestionachats.entity.commande.BonCommande;
-import mg.entreprise.gestionachats.entity.referentiel.Fournisseur;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
 
+/** Facture fournisseur, mappée sur le schéma achats défini dans achats_database.sql. */
 @Entity
-@DynamicInsert
 @Table(name = "factures", schema = "achats")
 public class Facture {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id", nullable = false)
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    @Column(name = "code", nullable = false, length = 40)
+    @Column(nullable = false, unique = true, length = 40)
     private String code;
     @Column(name = "bon_commande_id", nullable = false)
     private Long bonCommandeId;
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "bon_commande_id", insertable = false, updatable = false)
-    private BonCommande bonCommande;
     @Column(name = "fournisseur_id", nullable = false)
     private Long fournisseurId;
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "fournisseur_id", insertable = false, updatable = false)
-    private Fournisseur fournisseur;
     @Column(name = "date_facture", nullable = false)
     private LocalDate dateFacture;
-    @Column(name = "date_creation", nullable = false)
-    private OffsetDateTime dateCreation = OffsetDateTime.now();
-    @Column(name = "commentaire", nullable = false, columnDefinition = "text")
+    @Column(name = "date_creation", insertable = false, updatable = false)
+    private OffsetDateTime dateCreation;
+    @Column(nullable = false)
     private String commentaire = "";
 
+    public Facture() {}
     public Long getId() { return id; }
-    public void setId(Long value) { this.id = value; }
+    public void setId(Long id) { this.id = id; }
     public String getCode() { return code; }
-    public void setCode(String value) { this.code = value; }
+    public void setCode(String code) { this.code = code; }
     public Long getBonCommandeId() { return bonCommandeId; }
-    public void setBonCommandeId(Long value) { this.bonCommandeId = value; }
-    public BonCommande getBonCommande() { return bonCommande; }
+    public void setBonCommandeId(Long bonCommandeId) { this.bonCommandeId = bonCommandeId; }
     public Long getFournisseurId() { return fournisseurId; }
-    public void setFournisseurId(Long value) { this.fournisseurId = value; }
-    public Fournisseur getFournisseur() { return fournisseur; }
+    public void setFournisseurId(Long fournisseurId) { this.fournisseurId = fournisseurId; }
     public LocalDate getDateFacture() { return dateFacture; }
-    public void setDateFacture(LocalDate value) { this.dateFacture = value; }
+    public void setDateFacture(LocalDate dateFacture) { this.dateFacture = dateFacture; }
     public OffsetDateTime getDateCreation() { return dateCreation; }
-    public void setDateCreation(OffsetDateTime value) { this.dateCreation = value; }
     public String getCommentaire() { return commentaire; }
-    public void setCommentaire(String value) { this.commentaire = value; }
+    public void setCommentaire(String commentaire) { this.commentaire = commentaire; }
 }

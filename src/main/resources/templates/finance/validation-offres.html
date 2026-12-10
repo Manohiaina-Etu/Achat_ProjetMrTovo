@@ -36,6 +36,12 @@
             </section>
             <section class="card" th:if="${demande != null}">
                 <h2 class="card-title" th:text="'Offres pour ' + ${demande.code}"></h2>
+                <div class="alert" th:if="${choixActif != null}">
+                    Proposition actuellement transmise à la Direction :
+                    <strong th:text="${choixActif.fournisseur}"></strong> —
+                    <span th:text="${choixActif.montant_ttc} + ' Ar, choisie par ' + ${choixActif.choisi_par} + ' (' + ${choixActif.role_choix} + ') le ' + ${choixActif.date_choix}"></span>.
+                    Un nouveau choix Finance ou Comptable remplace cette proposition active ; les décisions précédentes restent historisées.
+                </div>
                 <div class="table-wrap">
                     <table>
                         <thead>

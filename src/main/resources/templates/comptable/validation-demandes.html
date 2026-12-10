@@ -47,7 +47,7 @@
                                 <td th:text="${d.montant_min} + ' Ar'"></td>
                                 <td th:text="${d.montant_max} + ' Ar'"></td>
                                 <td><a class="button small primary"
-                                        th:href="@{/comptable/demandes/{code}(code=${d.code_demande})}">Examiner</a>
+                                        th:href="@{/comptable/validation-demandes/{id}(id=${d.id_demande})}">Examiner</a>
                                 </td>
                             </tr>
                             <tr th:if="${#lists.isEmpty(demandes)}">

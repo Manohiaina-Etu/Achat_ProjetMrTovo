@@ -3,6 +3,7 @@ package mg.entreprise.gestionachats.service;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import mg.entreprise.gestionachats.service.demande.DemandeWorkflowService;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -12,13 +13,17 @@ import java.util.Map;
 @Service
 public class ValidationAchatsService {
     private final JdbcTemplate jdbc;
+    private final DemandeWorkflowService workflow;
 
-    public ValidationAchatsService(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+    public ValidationAchatsService(JdbcTemplate jdbc, DemandeWorkflowService workflow) {
+        this.jdbc = jdbc;
+        this.workflow = workflow;
+    }
 
     @Transactional(readOnly = true)
     public List<Map<String, Object>> demandesAValider(String role) {
         return jdbc.queryForList("""
-            select vm.id, d.code as code_demande, u.code as demandeur, u.nom as nom_demandeur,
+            select d.id as id_demande, vm.id as validation_id, d.code as code_demande, u.code as demandeur, u.nom as nom_demandeur,
                    dep.code as code_departement, dep.nom as departement, d.date_souhaitee,
                    d.date_demande, s.libelle as statut, vm.montant_min, vm.montant_max
               from achats.validations_montant vm
@@ -50,8 +55,54 @@ public class ValidationAchatsService {
     }
 
     @Transactional(readOnly = true)
+    public Map<String, Object> demandePourValidation(Long demandeId, String role) {
+        String code = jdbc.queryForObject("""
+            select d.code
+              from achats.validations_montant vm
+              join achats.demandes_achat d on d.id=vm.demande_id
+              join achats.roles r on r.id=vm.role_validateur_id
+              join achats.statuts_demande s on s.id=vm.statut_id
+             where d.id=? and r.code=? and s.code='EN_ATTENTE'
+             order by vm.numero_tentative desc limit 1
+            """, String.class, demandeId, role);
+        return demande(code);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> demandePourRole(String code, String role) {
+        Long count = jdbc.queryForObject("""
+            select count(*)
+              from achats.validations_montant vm
+              join achats.demandes_achat d on d.id=vm.demande_id
+              join achats.roles r on r.id=vm.role_validateur_id
+              join achats.statuts_demande s on s.id=vm.statut_id
+             where d.code=? and r.code=? and s.code='EN_ATTENTE'
+            """, Long.class, code, role);
+        if (count == null || count == 0) throw new IllegalArgumentException("Demande absente de votre file de validation.");
+        return demande(code);
+    }
+
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> lignesDemande(String code) {
-        return jdbc.queryForList("select * from achats.v_lignes_demande_achat where id_demande=? order by numero_ligne", code);
+        return jdbc.queryForList("""
+            select v.*, b.code as budget_centre_code, b.libelle as budget_centre,
+                   b.departement as budget_departement, b.exercice as budget_exercice,
+                   b.budget_alloue, b.budget_consomme, b.budget_restant,
+                   af.montant_a_affecter as montant_affecte,
+                   af.budget_avant as budget_avant_affectation,
+                   af.budget_a_relever
+              from achats.v_lignes_demande_achat v
+              join achats.demandes_achat_lignes l on l.id=v.id
+              left join achats.v_budget_centres_cout b on b.id=l.centre_cout_id
+              left join lateral (
+                  select a.montant_a_affecter, a.budget_avant, a.budget_a_relever
+                    from achats.affectations_centre_cout a
+                   where a.demande_ligne_id=l.id and a.centre_cout_id=l.centre_cout_id
+                   order by a.affecte_le desc, a.id desc limit 1
+              ) af on true
+             where v.id_demande=?
+             order by v.numero_ligne
+            """, code);
     }
 
     @Transactional(readOnly = true)
@@ -65,12 +116,28 @@ public class ValidationAchatsService {
     }
 
     @Transactional(readOnly = true)
+    public Map<String, Object> choixOffreActif(String codeDemande) {
+        List<Map<String,Object>> choix = jdbc.queryForList("""
+            select fo.nom as fournisseur, co.montant_ttc, co.commentaire, co.date_choix,
+                   u.nom as choisi_par, r.libelle as role_choix
+              from achats.choix_offres co
+              join achats.demandes_achat d on d.id=co.demande_id
+              join achats.offres_fournisseur o on o.id=co.offre_id
+              join achats.fournisseurs fo on fo.id=o.fournisseur_id
+              join achats.utilisateurs u on u.id=co.choisi_par_id
+              join achats.roles r on r.id=u.role_id
+             where d.code=? and co.actif=true
+            """, codeDemande);
+        return choix.isEmpty() ? null : choix.get(0);
+    }
+
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> lignesOffre(Long offreId) {
         return jdbc.queryForList("select * from achats.v_offres_fournisseur where offre_id=? order by article_code", offreId);
     }
 
     @Transactional
-    public void deciderMontant(String code, String role, boolean accepte, String commentaire) {
+    public void deciderMontant(String code, String role, String login, boolean accepte, String commentaire) {
         Long validationId = jdbc.queryForObject("""
             select vm.id from achats.validations_montant vm
             join achats.demandes_achat d on d.id=vm.demande_id
@@ -79,29 +146,24 @@ public class ValidationAchatsService {
             where d.code=? and r.code=? and s.code='EN_ATTENTE'
             order by vm.numero_tentative desc limit 1
             """, Long.class, code, role);
-        Long userId = utilisateurRole(role);
+        Long userId = utilisateurRole(login, role);
         String statut = accepte ? "VALIDE" : "REFUSE";
         jdbc.update("update achats.validations_montant set statut_id=(select id from achats.statuts_demande where code=?), valide_par_id=?, date_decision=current_timestamp, commentaire=? where id=?",
                 statut, userId, safe(commentaire), validationId);
         Long demandeId = jdbc.queryForObject("select id from achats.demandes_achat where code=?", Long.class, code);
-        Long etatId = jdbc.queryForObject("select id from achats.etats_achat where code='VALIDATION_MONTANT'", Long.class);
-        Long statutId = jdbc.queryForObject("select id from achats.statuts_demande where code=?", Long.class, statut);
-        Long roleId = jdbc.queryForObject("select id from achats.roles where code=?", Long.class, role);
-        jdbc.update("""
-            insert into achats.historique_demandes(demande_id,evenement_code,etat_id,statut_id,utilisateur_id,role_id,commentaire)
-            values(?,?,?,?,?,?,?) on conflict(demande_id,evenement_code) do nothing
-            """, demandeId, "MONTANT_" + statut + "_" + role + "_" + validationId, etatId, statutId, userId, roleId, safe(commentaire));
+        workflow.enregistrer(demandeId, "MONTANT_" + statut + "_" + role + "_" + validationId,
+                "VALIDATION_MONTANT", statut, userId, safe(commentaire));
     }
 
     @Transactional
-    public void choisirOffre(String codeDemande, Long offreId, String role, String commentaire) {
-        Long demandeId = jdbc.queryForObject("select id from achats.demandes_achat where code=?", Long.class, codeDemande);
+    public void choisirOffre(String codeDemande, Long offreId, String role, String login, String commentaire) {
+        Long demandeId = jdbc.queryForObject("select id from achats.demandes_achat where code=? for update", Long.class, codeDemande);
         Long montantValide = jdbc.queryForObject("select count(*) from achats.validations_montant vm join achats.statuts_demande s on s.id=vm.statut_id where vm.demande_id=? and s.code='VALIDE'", Long.class, demandeId);
         if (montantValide == null || montantValide == 0) throw new IllegalArgumentException("Le montant de la demande doit être validé avant le choix d’une offre.");
         Long matching = jdbc.queryForObject("select count(*) from achats.offres_fournisseur where id=? and demande_id=?", Long.class, offreId, demandeId);
         if (matching == null || matching == 0) throw new IllegalArgumentException("Cette offre ne correspond pas à la demande.");
         jdbc.update("update achats.choix_offres set actif=false where demande_id=? and actif=true", demandeId);
-        Long userId = utilisateurRole(role);
+        Long userId = utilisateurRole(login, role);
         BigDecimal total = jdbc.queryForObject("select total_ttc from achats.v_offres_fournisseur_totaux where offre_id=?", BigDecimal.class, offreId);
         Long centre = jdbc.query("select centre_cout_id from achats.demandes_achat where id=?", rs -> rs.next() ? (Long) rs.getObject(1) : null, demandeId);
         jdbc.update("""
@@ -110,9 +172,12 @@ public class ValidationAchatsService {
             """, demandeId, offreId, userId, total, centre, safe(commentaire));
     }
 
-    private Long utilisateurRole(String role) {
-        String code = role.equals("FINANCE") ? "USR-FIN-001" : "USR-CPT-001";
-        return jdbc.queryForObject("select id from achats.utilisateurs where code=?", Long.class, code);
+    private Long utilisateurRole(String login, String role) {
+        return jdbc.queryForObject("""
+            select u.id from achats.utilisateurs u
+            join achats.roles r on r.id=u.role_id
+            where u.nom_utilisateur=? and r.code=? and u.actif=true
+            """, Long.class, login, role);
     }
     private String safe(String value) { return value == null ? "" : value.trim(); }
 }
