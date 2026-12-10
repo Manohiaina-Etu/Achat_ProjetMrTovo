@@ -1,0 +1,1 @@
+<div xmlns:th="http://www.thymeleaf.org" th:fragment="erreurs"><ul class="error" th:if="${#fields.hasAnyErrors()}"><li th:each="e:${#fields.allErrors()}" th:text="${e}"></li></ul></div>

@@ -1,56 +1,36 @@
 package mg.entreprise.gestionachats.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
+import jakarta.persistence.*;
+import java.math.BigDecimal;
+import java.time.*;
+import org.hibernate.annotations.DynamicInsert;
+
 
 @Entity
-@Table(name = "departement")
+@DynamicInsert
+@Table(name = "departements", schema = "achats")
 public class Departement {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id", nullable = false)
     private Long id;
-
-    @NotBlank
-    @Size(max = 100)
-    @Column(nullable = false, unique = true, length = 100)
+    @Column(name = "code", nullable = false, length = 40)
+    @jakarta.validation.constraints.NotBlank
+    @jakarta.validation.constraints.Size(max = 40)
+    private String code;
+    @Column(name = "nom", nullable = false, length = 150)
+    @jakarta.validation.constraints.NotBlank
+    @jakarta.validation.constraints.Size(max = 150)
     private String nom;
+    @Column(name = "actif", nullable = false)
+    private Boolean actif = true;
 
-    @Size(max = 255)
-    @Column(length = 255)
-    private String description;
-
-    // Requis par JPA.
-    public Departement() {
-    }
-
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public String getNom() {
-        return nom;
-    }
-
-    public void setNom(String nom) {
-        this.nom = nom;
-    }
-
-    public String getDescription() {
-        return description;
-    }
-
-    public void setDescription(String description) {
-        this.description = description;
-    }
+    public Long getId() { return id; }
+    public void setId(Long value) { this.id = value; }
+    public String getCode() { return code; }
+    public void setCode(String value) { this.code = value; }
+    public String getNom() { return nom; }
+    public void setNom(String value) { this.nom = value; }
+    public Boolean getActif() { return actif; }
+    public void setActif(Boolean value) { this.actif = value; }
 }

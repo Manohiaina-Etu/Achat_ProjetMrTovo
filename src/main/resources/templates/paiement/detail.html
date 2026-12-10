@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/head :: head('Détail paiement PAY-001')}"></head>
+<body><div class="app">
+<nav th:replace="~{fragments/navigation :: sidebar}"></nav>
+<div><header th:replace="~{fragments/header :: header}"></header>
+<main class="main">
+<p class="note" data-socle>Socle commun : écran préparé. Les données et les actions métier seront intégrées sur les branches de chaque développeur.</p>
+<h2>Détail paiement</h2>
+<div class="card"><h3>Informations générales</h3><dl><dt>ID Paiement</dt><dd>—</dd><dt>ID Facture</dt><dd>—</dd><dt>Fournisseur</dt><dd>—</dd><dt>Date de paiement</dt><dd>—</dd><dt>Mode de paiement</dt><dd>—</dd><dt>Référence de transaction</dt><dd>—</dd><dt>Statut du paiement</dt><dd>—</dd></dl><h3>Paiement</h3><dl><dt>ID paiement</dt><dd>—</dd><dt>ID facture</dt><dd>—</dd><dt>Fournisseur</dt><dd>—</dd><dt>Date</dt><dd>—</dd><dt>Mode</dt><dd>—</dd><dt>Référence transaction</dt><dd>—</dd><dt>Statut</dt><dd>—</dd><dt>Preuve de paiement</dt><dd>—</dd></dl></div><div class="card"><h3>Informations financières</h3><dl><dt>Montant initial de la facture</dt><dd>—</dd><dt>Total des avoirs associés</dt><dd>—</dd><dt>Montant net à payer</dt><dd>—</dd><dt>Montant payé avant cette transaction</dt><dd>—</dd><dt>Montant du paiement effectué</dt><dd>—</dd><dt>Reste à payer après paiement</dt><dd>—</dd></dl><h3>Justificatif</h3><p>Document de preuve de paiement : <a href="#">justificatif.pdf</a></p><h3>Récapitulatif financier</h3><dl><dt>Montant initial facture</dt><dd>—</dd><dt>Total des avoirs</dt><dd>—</dd><dt>Montant net à payer</dt><dd>—</dd><dt>Montant déjà payé</dt><dd>—</dd><dt>Paiement actuel</dt><dd>—</dd><dt>Reste à payer</dt><dd>—</dd></dl></div><div class="bar"><a class="btn s" th:href="${liensEcran['paiements']}" th:if="${liensEcran.containsKey('paiements')}">← Retour</a></div>
+
+</main></div></div></body></html>

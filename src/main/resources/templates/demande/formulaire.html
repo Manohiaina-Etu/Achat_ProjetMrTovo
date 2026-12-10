@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/head :: head('Ajouter demande achat')}"></head>
+<body><div class="app">
+<nav th:replace="~{fragments/navigation :: sidebar}"></nav>
+<div><header th:replace="~{fragments/header :: header}"></header>
+<main class="main">
+<p class="note" data-socle>Socle commun : écran préparé. Les données et les actions métier seront intégrées sur les branches de chaque développeur.</p>
+<h2>Ajouter demande achat</h2>
+<div class="card"><h3>Informations mère</h3><div class="g"><label>Justification<input disabled="disabled" type="text"/></label><label>Date souhaitée<input disabled="disabled" type="date"/></label><label>Date de création<input disabled="disabled" type="date"/></label></div></div><div class="card"><h3>Lignes</h3><div class="tw"><table id="t1"><thead><tr><th>Produit</th><th>Quantité</th><th>Centre de coût</th><th>Désignation</th></tr></thead><tbody><tr><td class="empty" colspan="4">Aucune donnée : module métier à intégrer.</td></tr></tbody></table></div><div class="bar"><button class="btn s addrow" data-t="t1" disabled="disabled" title="Fonctionnalité métier à implémenter" type="button">+ Ajouter une ligne</button></div></div><div class="bar"><button class="btn" disabled="disabled" title="Fonctionnalité métier à implémenter" type="button">Enregistrer</button><a class="btn s" th:href="${liensEcran['demandes']}" th:if="${liensEcran.containsKey('demandes')}">← Retour</a></div>
+
+</main></div></div></body></html>

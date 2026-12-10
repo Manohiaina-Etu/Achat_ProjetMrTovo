@@ -9,21 +9,15 @@ import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-@Entity
-@Table(name = "categorie_besoin")
 public class CategorieBesoin {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @NotBlank
     @Size(max = 100)
-    @Column(nullable = false, unique = true, length = 100)
     private String nom;
 
     @Size(max = 255)
-    @Column(length = 255)
     private String description;
 
     protected CategorieBesoin() {

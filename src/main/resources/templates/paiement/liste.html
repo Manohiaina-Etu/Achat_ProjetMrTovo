@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/head :: head('Paiements')}"></head>
+<body><div class="app">
+<nav th:replace="~{fragments/navigation :: sidebar}"></nav>
+<div><header th:replace="~{fragments/header :: header}"></header>
+<main class="main">
+<p class="note" data-socle>Socle commun : écran préparé. Les données et les actions métier seront intégrées sur les branches de chaque développeur.</p>
+<h2>Paiements</h2>
+<div class="card"><h3>Liste des paiements</h3><div class="tw"><table><thead><tr><th>ID paiement</th><th>ID facture</th><th>Fournisseur</th><th>Date de paiement</th><th>Montant payé</th><th>Mode de paiement</th><th>Statut</th></tr></thead><tbody><tr><td class="empty" colspan="7">Aucune donnée : module métier à intégrer.</td></tr></tbody></table></div><div class="bar"><a class="btn" th:href="${liensEcran['ajouter-paiement']}" th:if="${liensEcran.containsKey('ajouter-paiement')}">+ Ajouter paiement</a></div></div>
+
+</main></div></div></body></html>

@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/head :: head('Détail bon de retour RET-001')}"></head>
+<body><div class="app">
+<nav th:replace="~{fragments/navigation :: sidebar}"></nav>
+<div><header th:replace="~{fragments/header :: header}"></header>
+<main class="main">
+<p class="note" data-socle>Socle commun : écran préparé. Les données et les actions métier seront intégrées sur les branches de chaque développeur.</p>
+<h2>Détail bon de retour RET-001</h2>
+<div class="card"><h3>Informations générales</h3><dl><dt>ID Bon de retour</dt><dd>—</dd><dt>ID Bon de réception associé</dt><dd>—</dd><dt>ID Bon de commande</dt><dd>—</dd><dt>Fournisseur</dt><dd>—</dd><dt>Date de retour</dt><dd>—</dd><dt>Motif du retour</dt><dd>—</dd><dt>Quantité totale retournée</dt><dd>—</dd><dt>Statut</dt><dd>—</dd></dl><h3>Détails produits</h3><dl><dt>ID retour</dt><dd>—</dd><dt>ID BR</dt><dd>—</dd><dt>ID BC</dt><dd>—</dd><dt>Fournisseur</dt><dd>—</dd><dt>Date retour</dt><dd>—</dd><dt>Motif</dt><dd>—</dd><dt>Quantité totale</dt><dd>—</dd><dt>Statut</dt><dd>—</dd></dl></div><div class="card"><h3>Produits</h3><div class="tw"><table><thead><tr><th>Produit</th><th>Quantité acceptée initialement</th><th>Quantité déjà retournée</th><th>Quantité disponible pour retour</th><th>Quantité à retourner</th><th>Commentaire</th></tr></thead><tbody><tr><td class="empty" colspan="6">Aucune donnée : module métier à intégrer.</td></tr></tbody></table></div></div><div class="bar"><button class="btn ok" disabled="disabled" title="Fonctionnalité métier à implémenter" type="button">Confirmer le retour physique</button><button class="btn ko" disabled="disabled" title="Fonctionnalité métier à implémenter" type="button">Annuler</button><a class="btn s" th:href="${liensEcran['bons-retour']}" th:if="${liensEcran.containsKey('bons-retour')}">← Retour</a></div>
+
+</main></div></div></body></html>

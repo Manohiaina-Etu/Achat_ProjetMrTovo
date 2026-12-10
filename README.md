@@ -1,42 +1,54 @@
-# Gestion des achats
+# Gestion des achats ? socle commun
 
-Application web de gestion des achats, développée avec Java, Spring Boot, Spring Data JPA, Thymeleaf et PostgreSQL.
+La branche `dev` fournit le point de d?part partag? : Spring Boot MVC, PostgreSQL,
+Thymeleaf, authentification BCrypt, sessions, autorisations et navigation pour les
+six r?les. Les 40 ?crans du frontend sont repris dans 27 templates partag?s.
+Les formulaires m?tier sont pr?par?s et d?sactiv?s : aucun workflow de demande,
+offre, validation, commande, r?ception, facturation ou paiement n'est impl?ment?.
 
-Le dépôt fournit un squelette de départ pour l’équipe. Il comprend actuellement deux exemples fonctionnels de gestion de référentiels : les départements et les catégories de besoin. Le processus complet décrit dans [`contexte/Fonctionnalite.md`](contexte/Fonctionnalite.md) reste à développer.
+## Installation
 
-## Technologies et prérequis
+Pr?requis : **JDK 17+** complet et PostgreSQL. Le Maven Wrapper est fourni.
 
-- Java 17 ou plus récent
-- PostgreSQL
-- Maven Wrapper fourni dans le dépôt (`mvnw` et `mvnw.cmd`)
-
-La version de Spring Boot est définie dans [`pom.xml`](pom.xml).
-
-## Configuration locale
-
-1. Créez dans PostgreSQL une base nommée `gestionachats` et un utilisateur ayant les droits nécessaires sur cette base.
-2. À la racine du projet, copiez le modèle d’environnement :
+1. Cr?er une base de d?veloppement vide, puis ex?cuter une fois le script officiel :
 
    ```powershell
+   psql -U votre_utilisateur -d gestionachats -v ON_ERROR_STOP=1 -f database/achats_database.sql
    Copy-Item .env.example .env
    ```
 
-3. Modifiez `.env` avec les paramètres de votre PostgreSQL :
+2. Renseigner `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` dans `.env`. Ce fichier est
+   ignor? par Git. Hibernate utilise `ddl-auto=validate`, le sch?ma `achats` et
+   `search_path=achats,public`, n?cessaire aux triggers du script officiel.
 
-   ```dotenv
-   DB_URL=jdbc:postgresql://localhost:5432/gestionachats
-   DB_USERNAME=votre_utilisateur_postgresql
-   DB_PASSWORD=votre_mot_de_passe_postgresql
-   SERVER_PORT=8080
+3. Initialiser les comptes de d?monstration : ajouter dans `.env` un secret
+   **distinct** de 12 caract?res minimum (72 octets UTF-8 maximum) pour chaque compte :
+
+   | R?le | Identifiant | Variable locale |
+   |---|---|---|
+   | Demandeur | `rakoto.jean` | `INIT_PASSWORD_USR_012` |
+   | Service Achat | `rasoa.marie` | `INIT_PASSWORD_USR_ACH_001` |
+   | Finance | `andry.hery` | `INIT_PASSWORD_USR_FIN_001` |
+   | Comptable | `voahangy.lalao` | `INIT_PASSWORD_USR_CPT_001` |
+   | Magasin | `tiana.faly` | `INIT_PASSWORD_USR_MAG_001` |
+   | Direction | `hery.direction` | `INIT_PASSWORD_USR_DIR_001` |
+
+   ```powershell
+   .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=initialiser-mots-de-passe"
    ```
 
-Le fichier `.env` est chargé par Spring Boot et ignoré par Git. Ne commitez pas vos identifiants. Le fichier `.env.example` est le modèle partageable.
+   Le profil encode avec BCrypt uniquement les mots de passe encore `NULL`.
+   Il ne remplace aucun mot de passe existant. Arr?ter ensuite l'application et
+   retirer les variables d'initialisation du fichier local.
 
-En développement, Hibernate met à jour le schéma avec `spring.jpa.hibernate.ddl-auto=update`. Cette configuration est destinée au développement local ; une stratégie de migrations et une configuration de production restent à définir.
+4. D?marrer normalement et ouvrir `http://localhost:8080` :
 
-## Lancer l’application
+   ```powershell
+   .\mvnw.cmd spring-boot:run
+   ```
 
-Depuis la racine du projet :
+   Le port est configurable par `SERVER_PORT`. Si Windows utilise un JRE ou si
+   `JAVA_HOME` est incorrect, charger un JDK dans le terminal courant :
 
 ```powershell
 .\mvnw.cmd spring-boot:run
@@ -75,20 +87,48 @@ src/main/resources/
 ```
 
 Pour ajouter une fonctionnalité, suivez le découpage par responsabilités : entité et contraintes, repository, service pour les opérations métier, contrôleur MVC, puis vues Thymeleaf si nécessaire.
+   ```powershell
+   . .\scripts\Use-Java.ps1 -JdkHome 'C:\chemin\vers\jdk-17'
+   ```
 
 ## Tests
 
-Pour exécuter les tests :
+Cr?er une **base de test distincte**, y ex?cuter le m?me script SQL, copier
+`.env.test.example` vers `.env.test` et renseigner ses trois param?tres.
+Les tests utilisent PostgreSQL r?el ; leurs modifications sont annul?es par transaction.
 
 ```powershell
-.\mvnw.cmd test
+.\mvnw.cmd clean test
 ```
 
-Le test fourni vérifie actuellement le chargement du contexte Spring.
+La suite v?rifie les 38 mappings JPA et leurs relations, les connexions des six
+r?les, les redirections, les sidebars, les 40 ?crans, les refus d'acc?s, CSRF,
+les comptes inactifs/sans mot de passe, les sessions et la d?connexion.
+Deux tests unitaires v?rifient que les contrats non impl?ment?s ne simulent
+aucune approbation ni donn?e de stock/budget.
 
-## Développement en équipe
+## Organisation de l'?quipe
 
-- Ne commitez pas `.env`, les mots de passe ni les fichiers de configuration personnels de l’IDE.
-- Gardez `.env.example` à jour lorsque de nouvelles variables d’environnement deviennent nécessaires.
-- Ajoutez des tests pour les règles métier et les parcours importants au fur et à mesure de leur implémentation.
-- Décrivez dans les commits les changements fonctionnels apportés.
+```powershell
+git fetch origin
+git switch -c ma-branche origin/dev
+```
+
+Chaque d?veloppeur travaille sur sa propre branche issue de `dev`, puis propose
+ses changements par pull request. L'int?gration dans la branche principale est
+coordonn?e par le chef de projet. La branche principale actuelle du d?p?t est
+`master` ; ce socle ne la renomme et ne la modifie pas.
+
+Les packages et templates suivent la convention du squelette commun : `demande`,
+`achat`, `commande`, `reception`, `validation`, etc. Les routes sont `/demandes`,
+`/achats/*`, `/finance/*`, `/comptable/*`, `/magasin/*` et `/direction/*`.
+Les services m?tier sont des **interfaces ? impl?menter**, sans contr?leurs POST
+associ?s. Le formulaire de connexion est trait? par Spring Security.
+
+- [Correspondance des entit?s et tables SQL](docs/mappings.md)
+- [Correspondance des pages frontend, routes et templates](docs/routes-socle.csv)
+- [Contrats et conventions](docs/integration.md)
+
+L'ancien exemple `CategorieBesoin` ne correspond ? aucune table SQL : sa persistance
+a ?t? retir?e. `/categories-besoin` redirige vers le r?f?rentiel r?el des cat?gories
+d'articles, r?serv? ? la Direction. `Departement` utilise `achats.departements`.

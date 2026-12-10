@@ -1,5 +1,44 @@
 <!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org"><body>
-<nav class="nav" th:fragment="finance(active)"><a th:href="@{/finance/validation-demandes}" th:classappend="${active == 'demandes'} ? ' active'">Validation des demandes</a><a th:href="@{/finance/validation-offres}" th:classappend="${active == 'offres'} ? ' active'">Comparaison des offres</a><a th:href="@{/comptable/factures}">Factures</a><a th:href="@{/comptable/paiements}">Paiements</a></nav>
-<nav class="nav" th:fragment="comptable(active)"><a th:href="@{/comptable/validation-demandes}" th:classappend="${active == 'demandes'} ? ' active'">Validation des demandes</a><a th:href="@{/comptable/validation-offres}" th:classappend="${active == 'offres'} ? ' active'">Comparaison des offres</a><a th:href="@{/comptable/factures}" th:classappend="${active == 'factures'} ? ' active'">Factures</a><a th:href="@{/comptable/paiements}" th:classappend="${active == 'paiements'} ? ' active'">Paiements</a></nav>
-</body></html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+
+<body>
+    <!-- <nav class="nav" th:fragment="finance(active)"><a th:href="@{/finance/validation-demandes}"
+            th:classappend="${active == 'demandes'} ? ' active'">Validation des demandes</a><a
+            th:href="@{/finance/validation-offres}" th:classappend="${active == 'offres'} ? ' active'">Comparaison des
+            offres</a><a th:href="@{/comptable/factures}">Factures</a><a th:href="@{/comptable/paiements}">Paiements</a>
+    </nav>
+    <nav class="nav" th:fragment="comptable(active)"><a th:href="@{/comptable/validation-demandes}"
+            th:classappend="${active == 'demandes'} ? ' active'">Validation des demandes</a><a
+            th:href="@{/comptable/validation-offres}" th:classappend="${active == 'offres'} ? ' active'">Comparaison des
+            offres</a><a th:href="@{/comptable/factures}"
+            th:classappend="${active == 'factures'} ? ' active'">Factures</a><a th:href="@{/comptable/paiements}"
+            th:classappend="${active == 'paiements'} ? ' active'">Paiements</a></nav>
+    <nav xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+        th:fragment="sidebar" class="side"> -->
+        <h1>AchatPro</h1>
+        <div sec:authorize="hasRole('DEMANDEUR')"><a th:href="@{/demandes}">Demande achat</a><a
+                th:href="@{/demandes/nouvelle}">Ajouter demande achat</a></div>
+        <div sec:authorize="hasRole('SERVICE_ACHAT')"><a th:href="@{/achats/demandes}">Demande Achat</a><a
+                th:href="@{/achats/fournisseurs}">Consulter fournisseur</a><a th:href="@{/achats/bons-commande}">Bon de
+                commande</a><a th:href="@{/achats/bons-livraison}">Bon de Livraison</a></div>
+        <div sec:authorize="hasRole('FINANCE')"><a th:href="@{/finance/validation-demandes}">Validation demande
+                achat</a><a th:href="@{/finance/validation-offres}">Validation offre</a></div>
+        <div sec:authorize="hasRole('COMPTABLE')"><a th:href="@{/comptable/validation-demandes}">Validation demande
+                achat</a><a th:href="@{/comptable/validation-offres}">Validation offre</a><a
+                th:href="@{/comptable/factures}">Facture</a><a th:href="@{/comptable/ajouter-avoir}">Avoir</a><a
+                th:href="@{/comptable/paiements}">Paiements</a></div>
+        <div sec:authorize="hasRole('MAGASIN')"><a th:href="@{/magasin/bons-reception}">Bon de réception</a><a
+                th:href="@{/magasin/creer-bon-reception}">Créer bon de réception</a><a
+                th:href="@{/magasin/bons-retour}">Bons de retour</a><a th:href="@{/magasin/ajouter-bon-retour}">Ajouter
+                bon
+                de retour</a></div>
+        <div sec:authorize="hasRole('DIRECTION')"><a th:href="@{/direction/demandes}">Demandes achats</a><a
+                th:href="@{/direction/ajouter-demande}">Ajouter demandes achats</a><a
+                th:href="@{/direction/validation-offres}">Validation offre</a><a
+                th:href="@{/direction/bons-commande}">Bon
+                de commande</a><a th:href="@{/direction/bons-reception}">Bon de réception</a><a
+                th:href="@{/direction/factures}">Facture</a><a th:href="@{/direction/paiements}">Paiements</a></div>
+    </nav>
+</body>
+
+</html>

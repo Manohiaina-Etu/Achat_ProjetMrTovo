@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/head :: head('Bons de retour')}"></head>
+<body><div class="app">
+<nav th:replace="~{fragments/navigation :: sidebar}"></nav>
+<div><header th:replace="~{fragments/header :: header}"></header>
+<main class="main">
+<p class="note" data-socle>Socle commun : écran préparé. Les données et les actions métier seront intégrées sur les branches de chaque développeur.</p>
+<h2>Bons de retour</h2>
+<div class="card"><h3>Liste</h3><div class="tw"><table><thead><tr><th>ID Bon de retour</th><th>ID Bon de réception associé</th><th>ID Bon de commande</th><th>Fournisseur</th><th>Date de retour</th><th>Motif du retour</th><th>Quantité totale retournée</th><th>Statut</th></tr></thead><tbody><tr><td class="empty" colspan="8">Aucune donnée : module métier à intégrer.</td></tr></tbody></table></div><div class="bar"><a class="btn" th:href="${liensEcran['ajouter-bon-retour']}" th:if="${liensEcran.containsKey('ajouter-bon-retour')}">+ Ajouter bon de retour</a></div></div>
+
+</main></div></div></body></html>
