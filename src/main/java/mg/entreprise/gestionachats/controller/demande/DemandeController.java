@@ -1,26 +1,91 @@
 package mg.entreprise.gestionachats.controller.demande;
 
+import jakarta.validation.Valid;
 import java.security.Principal;
+import mg.entreprise.gestionachats.common.exception.BusinessRuleException;
+import mg.entreprise.gestionachats.dto.demande.DemandeForm;
+import mg.entreprise.gestionachats.dto.demande.DemandeLigneForm;
+import mg.entreprise.gestionachats.repository.ConsultationRepository;
+import mg.entreprise.gestionachats.service.auth.UtilisateurService;
+import mg.entreprise.gestionachats.service.demande.DemandeConsultationService;
+import mg.entreprise.gestionachats.service.demande.DemandeService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.*;
 import org.springframework.validation.BindingResult;
-import jakarta.validation.Valid;
-import mg.entreprise.gestionachats.dto.demande.*;
-import mg.entreprise.gestionachats.service.demande.*;
-import mg.entreprise.gestionachats.service.auth.UtilisateurService;
-import mg.entreprise.gestionachats.repository.ConsultationRepository;
-import mg.entreprise.gestionachats.common.exception.BusinessRuleException;
-@Controller @RequestMapping("/demandes")
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+/** Écrans Demandeur; Direction délègue à ces mêmes traitements via son contrôleur. */
+@Controller
+@RequestMapping("/demandes")
 public class DemandeController {
-    private final DemandeService service; private final DemandeConsultationService query; private final ConsultationRepository q; private final UtilisateurService users;
-    public DemandeController(DemandeService s,DemandeConsultationService c,ConsultationRepository q,UtilisateurService u) {service=s;query=c;this.q=q;users=u;}
-    @GetMapping public String liste(Principal p,Model m) {m.addAttribute("demandes",query.accessibles(p.getName()));m.addAttribute("achat",false); return "demande/liste";}
-    private void references(Principal p,Model m) {var u=users.courant(p.getName());m.addAttribute("articles",q.liste("select id,nom from achats.articles where actif order by nom"));m.addAttribute("centres",q.liste("select id,code,libelle,exercice from achats.centres_de_cout where actif and departement_id=? order by exercice desc,code",u.getDepartementId()));m.addAttribute("utilisateur",u);}
-    @GetMapping("/nouvelle") public String nouvelle(Principal p,Model m) {var f=new DemandeForm(); f.getLignes().add(new DemandeLigneForm());m.addAttribute("form",f);references(p,m);return "demande/formulaire";}
-    @PostMapping public String creer(@Valid @ModelAttribute("form") DemandeForm f,BindingResult errors,Principal p,Model m,org.springframework.web.servlet.mvc.support.RedirectAttributes flash) {
-        if(!errors.hasErrors()) try { String code=service.creer(p.getName(),f);flash.addFlashAttribute("message","Demande enregistrée avec ses lignes et son historique.");return "redirect:/demandes/"+code; } catch(BusinessRuleException e) {errors.reject("metier",e.getMessage());}
-        references(p,m);return "demande/formulaire";
+    private final DemandeService service;
+    private final DemandeConsultationService query;
+    private final ConsultationRepository consultations;
+    private final UtilisateurService utilisateurs;
+
+    public DemandeController(DemandeService service, DemandeConsultationService query,
+                             ConsultationRepository consultations, UtilisateurService utilisateurs) {
+        this.service = service;
+        this.query = query;
+        this.consultations = consultations;
+        this.utilisateurs = utilisateurs;
     }
-    @GetMapping("/{code}") public String detail(@PathVariable String code,Principal p,Model m) {var d=query.detail(code,p.getName());m.addAttribute("demande",d);m.addAttribute("lignes",query.lignes(code));m.addAttribute("historique",query.historique((Long)d.get("id")));m.addAttribute("achat",false);return "demande/detail";}
+
+    @GetMapping
+    public String liste(Principal principal, Model model) {
+        model.addAttribute("demandes", query.accessibles(principal.getName()));
+        model.addAttribute("achat", false);
+        return "demande/liste";
+    }
+
+    private void references(Principal principal, Model model) {
+        var utilisateur = utilisateurs.courant(principal.getName());
+        model.addAttribute("articles", consultations.liste(
+                "select id,nom from achats.articles where actif order by nom"));
+        model.addAttribute("centres", consultations.liste(
+                "select id,code,libelle,exercice from achats.centres_de_cout " +
+                        "where actif and departement_id=? order by exercice desc,code",
+                utilisateur.getDepartementId()));
+        model.addAttribute("utilisateur", utilisateur);
+    }
+
+    @GetMapping("/nouvelle")
+    public String nouvelle(Principal principal, Model model) {
+        var form = new DemandeForm();
+        form.getLignes().add(new DemandeLigneForm());
+        model.addAttribute("form", form);
+        references(principal, model);
+        return "demande/formulaire";
+    }
+
+    @PostMapping
+    public String creer(@Valid @ModelAttribute("form") DemandeForm form, BindingResult errors,
+                        Principal principal, Model model, RedirectAttributes flash) {
+        if (!errors.hasErrors()) {
+            try {
+                String code = service.creer(principal.getName(), form);
+                flash.addFlashAttribute("message", "Demande enregistrée avec ses lignes et son historique.");
+                return "redirect:/demandes/" + code;
+            } catch (BusinessRuleException exception) {
+                errors.reject("metier", exception.getMessage());
+            }
+        }
+        references(principal, model);
+        return "demande/formulaire";
+    }
+
+    @GetMapping("/{code}")
+    public String detail(@PathVariable String code, Principal principal, Model model) {
+        var demande = query.detail(code, principal.getName());
+        model.addAttribute("demande", demande);
+        model.addAttribute("lignes", query.lignes(code));
+        model.addAttribute("historique", query.historique((Long) demande.get("id")));
+        model.addAttribute("achat", false);
+        return "demande/detail";
+    }
 }

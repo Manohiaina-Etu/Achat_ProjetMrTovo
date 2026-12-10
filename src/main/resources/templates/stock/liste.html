@@ -1,9 +1,1 @@
-<!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head th:replace="~{fragments/head :: head('Stocks')}"></head>
-<body><div class="app">
-<nav th:replace="~{fragments/navigation :: sidebar}"></nav>
-<div><header th:replace="~{fragments/header :: header}"></header>
-<main class="main">
-<h2>Stocks</h2><div class="card"><p data-socle>Écran préparé ; module métier à intégrer.</p></div>
-</main></div></div></body></html>
+<!DOCTYPE html><html lang="fr" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments/head :: head('Stocks')}"></head><body><div class="app"><nav th:replace="~{fragments/navigation :: sidebar}"></nav><div><header th:replace="~{fragments/header :: header}"></header><main class="main"><h2>Stocks du magasin</h2><div class="card"><div class="tw"><table><thead><tr><th>Article</th><th>Code</th><th>Disponible</th><th>Quarantaine</th><th>Statut</th><th>Mis à jour le</th></tr></thead><tbody><tr th:each="s : ${stocks}"><td th:text="${s['article']}"></td><td th:text="${s['article_code']}"></td><td th:text="${s['quantite_disponible']}"></td><td th:text="${s['quantite_quarantaine']}"></td><td th:text="${s['statut']}"></td><td th:text="${s['mis_a_jour_le']}"></td></tr><tr th:if="${#lists.isEmpty(stocks)}"><td colspan="6">Aucun stock enregistré pour ce magasin.</td></tr></tbody></table></div><a th:href="@{/magasin/mouvements-stock}">Consulter les mouvements</a></div></main></div></div></body></html>

@@ -1,9 +1,1 @@
-<!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head th:replace="~{fragments/head :: head('Notifications')}"></head>
-<body><div class="app">
-<nav th:replace="~{fragments/navigation :: sidebar}"></nav>
-<div><header th:replace="~{fragments/header :: header}"></header>
-<main class="main">
-<h2>Notifications</h2><div class="card"><p data-socle>Écran préparé ; module métier à intégrer.</p></div>
-</main></div></div></body></html>
+<!DOCTYPE html><html lang="fr" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments/head :: head('Notifications')}"></head><body><div class="app"><nav th:replace="~{fragments/navigation :: sidebar}"></nav><div><header th:replace="~{fragments/header :: header}"></header><main class="main"><h2>Notifications</h2><div class="card"><div class="tw"><table><thead><tr><th>Date</th><th>Message</th><th>Demande</th><th>Bon de réception</th><th>État</th></tr></thead><tbody><tr th:each="n : ${notifications}"><td th:text="${n['cree_le']}"></td><td th:text="${n['message']}"></td><td th:text="${n['demande']}"></td><td th:text="${n['bon_reception']}"></td><td th:text="${n['lu_le'] == null ? 'Non lue' : 'Lue'}"></td></tr><tr th:if="${#lists.isEmpty(notifications)}"><td colspan="5">Aucune notification.</td></tr></tbody></table></div></div></main></div></div></body></html>

@@ -1,9 +1,1 @@
-<!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head th:replace="~{fragments/head :: head('Détail bon de réception')}"></head>
-<body><div class="app">
-<nav th:replace="~{fragments/navigation :: sidebar}"></nav>
-<div><header th:replace="~{fragments/header :: header}"></header>
-<main class="main">
-<h2>Détail bon de réception</h2><div class="card"><p data-socle>Écran préparé ; module métier à intégrer.</p></div>
-</main></div></div></body></html>
+<!DOCTYPE html><html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"><head th:replace="~{fragments/head :: head('Détail réception')}"></head><body><div class="app"><nav th:replace="~{fragments/navigation :: sidebar}"></nav><div><header th:replace="~{fragments/header :: header}"></header><main class="main"><h2 th:text="${'Bon de réception ' + reception['id_bon_reception']}">Bon de réception</h2><div class="card"><dl><dt>Bon de commande</dt><dd th:text="${reception['id_bon_commande']}"></dd><dt>Fournisseur</dt><dd th:text="${reception['fournisseur']}"></dd><dt>Date</dt><dd th:text="${reception['date_reception']}"></dd></dl></div><div class="card"><div class="tw"><table><thead><tr><th>Article</th><th>Commandée</th><th>Reçue</th><th>Acceptée</th><th>Refusée</th><th>Restante</th></tr></thead><tbody><tr th:each="l : ${lignes}"><td th:text="${l['produit']}"></td><td th:text="${l['quantite_commandee']}"></td><td th:text="${l['quantite_recue']}"></td><td th:text="${l['quantite_acceptee']}"></td><td th:text="${l['quantite_refusee']}"></td><td th:text="${l['reste_a_livrer']}"></td></tr></tbody></table></div></div><a class="btn s" sec:authorize="hasRole('MAGASIN')" th:href="@{/magasin/bons-reception}">Retour</a><a class="btn s" sec:authorize="hasRole('DIRECTION')" th:href="@{/direction/bons-reception}">Retour</a></main></div></div></body></html>

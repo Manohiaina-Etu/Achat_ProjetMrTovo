@@ -1,12 +1,6 @@
-<!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head th:replace="~{fragments/head :: head('Bons de réception')}"></head>
-<body><div class="app">
-<nav th:replace="~{fragments/navigation :: sidebar}"></nav>
-<div><header th:replace="~{fragments/header :: header}"></header>
-<main class="main">
-<p class="note" data-socle>Socle commun : écran préparé. Les données et les actions métier seront intégrées sur les branches de chaque développeur.</p>
-<h2>Bons de réception</h2>
-<div class="card"><h3>Liste</h3><div class="tw"><table><thead><tr><th>ID Bon de commande</th><th>ID Bon de réception</th><th>ID Fournisseur</th><th>Date de réception</th><th>Quantité commandée</th><th>Quantité reçue</th><th>Reste à livrer</th></tr></thead><tbody><tr><td class="empty" colspan="7">Aucune donnée : module métier à intégrer.</td></tr></tbody></table></div><div class="bar"><a class="btn" th:href="${liensEcran['creer-bon-reception']}" th:if="${liensEcran.containsKey('creer-bon-reception')}">+ Créer bon de réception</a></div></div>
-
+<!DOCTYPE html><html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"><head th:replace="~{fragments/head :: head('Bons de réception')}"></head><body><div class="app"><nav th:replace="~{fragments/navigation :: sidebar}"></nav><div><header th:replace="~{fragments/header :: header}"></header><main class="main">
+<div th:replace="~{fragments/messages :: messages}"></div><h2>Bons de réception</h2>
+<div class="card"><div class="tw"><table><thead><tr><th>Bon de réception</th><th>Bon de commande</th><th>Fournisseur</th><th>Date</th><th>Quantité commandée</th><th>Quantité reçue</th><th>Reste à livrer</th><th></th></tr></thead><tbody>
+<tr th:each="r : ${receptions}"><td th:text="${r['id_bon_reception']}"></td><td th:text="${r['id_bon_commande']}"></td><td th:text="${r['fournisseur']}"></td><td th:text="${r['date_reception']}"></td><td th:text="${r['quantite_commandee']}"></td><td th:text="${r['quantite_recue']}"></td><td th:text="${r['reste_a_livrer']}"></td><td><a sec:authorize="hasRole('MAGASIN')" th:href="@{/magasin/bons-reception/{id}(id=${r['id']})}">Détail</a><a sec:authorize="hasRole('DIRECTION')" th:href="@{/direction/bons-reception/{id}(id=${r['id']})}">Détail</a></td></tr>
+<tr th:if="${#lists.isEmpty(receptions)}"><td colspan="8">Aucune réception enregistrée.</td></tr></tbody></table></div><div class="bar" sec:authorize="hasRole('MAGASIN')"><a class="btn" th:href="@{/magasin/creer-bon-reception}">Créer une réception</a></div></div>
 </main></div></div></body></html>

@@ -26,7 +26,15 @@ public class DemandeDirectionController {
     }
 
     @GetMapping("/direction/detail-demande")
-    public String detail(@RequestParam String demande, Principal principal, Model model) {
-        return demandes.detail(demande, principal, model);
+    public String detail(@RequestParam(required = false) String demande,
+                         @RequestParam(required = false) String id,
+                         Principal principal, Model model) {
+        String code = demande != null ? demande : id;
+        return demandes.detail(code, principal, model);
+    }
+
+    @GetMapping("/direction/demandes/{code}")
+    public String detailParCode(@PathVariable String code, Principal principal, Model model) {
+        return demandes.detail(code, principal, model);
     }
 }
