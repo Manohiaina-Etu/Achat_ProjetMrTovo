@@ -54,6 +54,43 @@ retirer les variables d'initialisation du fichier local.
 .\mvnw.cmd spring-boot:run
 ```
 
+L’application écoute par défaut sur [http://localhost:8080](http://localhost:8080). Le port peut être remplacé avec `SERVER_PORT`.
+
+## Fonctionnalités présentes
+
+- Page d’accueil avec des liens vers les référentiels.
+- CRUD des départements : liste, création, modification et suppression.
+- CRUD des catégories de besoin : liste, création, modification et suppression.
+- Validation des champs nom et description côté serveur.
+- Requêtes de recherche paginées dans les repositories, disponibles pour être utilisées par les services et contrôleurs.
+- Espaces Thymeleaf Finance et Comptable : validations, sélection des offres, factures, avoirs et paiements.
+- Routes MVC sous `/finance/**` et `/comptable/**`, et API comptable sous `/api/comptabilite/**`.
+
+Voir [`WORKFLOW_FINANCE_COMPTABLE.md`](WORKFLOW_FINANCE_COMPTABLE.md) pour le détail des parcours et des routes.
+
+Les pages des deux référentiels et les ressources statiques sont actuellement autorisées sans authentification pour faciliter les essais. La protection CSRF reste active pour les formulaires. Cette configuration est à revoir avant tout déploiement réel.
+
+## Structure du code
+
+```text
+src/main/java/mg/entreprise/gestionachats/
+├── config/       Configuration Spring Security
+├── controller/   Routes web et préparation des vues
+├── entity/       Entités JPA
+├── repository/   Accès aux données Spring Data
+└── service/      Logique applicative et transactions
+
+src/main/resources/
+├── static/css/   Feuilles de style
+├── templates/    Pages Thymeleaf
+└── application.properties
+```
+
+Pour ajouter une fonctionnalité, suivez le découpage par responsabilités : entité et contraintes, repository, service pour les opérations métier, contrôleur MVC, puis vues Thymeleaf si nécessaire.
+   ```powershell
+   . .\scripts\Use-Java.ps1 -JdkHome 'C:\chemin\vers\jdk-17'
+   ```
+
 Ouvrir `http://localhost:8080` (port configurable avec `SERVER_PORT`). Si Windows
 utilise un JRE ou un `JAVA_HOME` incorrect, charger un JDK dans le terminal :
 

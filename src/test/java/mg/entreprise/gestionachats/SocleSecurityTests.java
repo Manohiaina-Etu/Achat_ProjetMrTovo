@@ -1,6 +1,7 @@
 package mg.entreprise.gestionachats;
 
 import java.util.*;
+import java.math.BigDecimal;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -16,6 +17,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 import jakarta.persistence.EntityManager;
 import mg.entreprise.gestionachats.config.*;
+import mg.entreprise.gestionachats.service.ComptabiliteService;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -29,6 +31,7 @@ class SocleSecurityTests {
     @Autowired JdbcTemplate jdbc;
     @Autowired PasswordEncoder encoder;
     @Autowired EntityManager em;
+    @Autowired ComptabiliteService comptabilite;
     String password;
 
     @BeforeEach void preparerComptesDeTest() {
@@ -41,7 +44,7 @@ class SocleSecurityTests {
     @CsvSource({
         "rakoto.jean,DEMANDEUR,/demandes,Demande achat",
         "rasoa.marie,SERVICE_ACHAT,/achats/demandes,Consulter fournisseur",
-        "andry.hery,FINANCE,/finance/validation-demandes,Validation demande achat",
+        "andry.hery,FINANCE,/finance/validation-demandes,Validation des demandes",
         "voahangy.lalao,COMPTABLE,/comptable/validation-demandes,Facture",
         "tiana.faly,MAGASIN,/magasin/bons-reception,Bon de réception",
         "hery.direction,DIRECTION,/direction/demandes,Demandes achats"
@@ -91,6 +94,12 @@ class SocleSecurityTests {
             }
         assertEquals(40,ecrans);
         mvc.perform(get("/achats/demandes/DA-001/offres").with(user("rasoa.marie").roles("SERVICE_ACHAT"))).andExpect(status().isConflict());
+                mvc.perform(get(route).with(user(logins.get(role.getKey())).roles(role.getKey())))
+                    .andExpect(status().isOk()).andExpect(content().contentTypeCompatibleWith(org.springframework.http.MediaType.TEXT_HTML));
+                ecrans++;
+            }
+        assertEquals(EcranRoutes.PAR_ROLE.values().stream().mapToInt(Map::size).sum(), ecrans);
+        mvc.perform(get("/achats/demandes/detail/offres").with(user("rasoa.marie").roles("SERVICE_ACHAT"))).andExpect(status().isOk());
     }
 
     @Test void receptionEtValidationRestentSansEcritureDev1() throws Exception {
@@ -98,6 +107,71 @@ class SocleSecurityTests {
             .andExpect(status().isMethodNotAllowed());
         mvc.perform(post("/finance/validation-demandes").with(user("andry.hery").roles("FINANCE")).with(csrf()))
             .andExpect(status().isMethodNotAllowed());
+    }
+
+    @Test void financeTraiteLesAvoirsEtPaiementsEtLeCreateurNePeutPasApprouverSonPropreAvoir() throws Exception {
+        Long comptableId=jdbc.queryForObject("select id from achats.utilisateurs where nom_utilisateur='voahangy.lalao'",Long.class);
+        Long financeId=jdbc.queryForObject("select id from achats.utilisateurs where nom_utilisateur='andry.hery'",Long.class);
+        Long factureId=jdbc.queryForObject("select id from achats.factures where code='FAC-001'",Long.class);
+        Long ligneId=jdbc.queryForObject("""
+            select fl.id from achats.facture_lignes fl
+             where fl.facture_id=? and fl.quantite>coalesce((select sum(al.quantite) from achats.avoir_lignes al join achats.avoirs av on av.id=al.avoir_id where al.facture_ligne_id=fl.id and av.statut in ('EN_ATTENTE','VALIDE')),0)
+             order by fl.id limit 1
+            """,Long.class,factureId);
+        Long avoirId=jdbc.queryForObject("""
+            insert into achats.avoirs(code,facture_id,date_avoir,motif,statut,cree_par_id)
+            values(?,? ,current_date,'Test validation','EN_ATTENTE',?) returning id
+            """,Long.class,"AV-TEST-"+UUID.randomUUID().toString().substring(0,8),factureId,comptableId);
+        jdbc.update("""
+            insert into achats.avoir_lignes(avoir_id,facture_ligne_id,quantite,prix_unitaire_ht,taux_tva)
+            select ?,id,0.001,prix_unitaire_ht,taux_tva from achats.facture_lignes where id=?
+            """,avoirId,ligneId);
+
+        mvc.perform(post("/finance/avoirs/{id}/decision",avoirId).with(user("voahangy.lalao").roles("COMPTABLE"))
+                .with(csrf()).param("accepte","true"))
+            .andExpect(status().isForbidden());
+        assertEquals("EN_ATTENTE",jdbc.queryForObject("select statut from achats.avoirs where id=?",String.class,avoirId));
+
+        mvc.perform(post("/finance/avoirs/{id}/decision",avoirId).with(user("andry.hery").roles("FINANCE"))
+                .with(csrf()).param("accepte","true"))
+            .andExpect(status().is3xxRedirection());
+        assertEquals("VALIDE",jdbc.queryForObject("select statut from achats.avoirs where id=?",String.class,avoirId));
+        assertEquals(financeId,jdbc.queryForObject("select valide_par_id from achats.avoirs where id=?",Long.class,avoirId));
+
+        Long paiementId=jdbc.queryForObject("""
+            insert into achats.paiements(code,facture_id,date_paiement,mode_paiement,reference_transaction,montant_paye,statut,cree_par_id)
+            values(?,?,current_date,'VIREMENT_BANCAIRE','VIR-TEST-001',1,'EN_ATTENTE',?) returning id
+            """,Long.class,"PAY-TEST-"+UUID.randomUUID().toString().substring(0,8),factureId,comptableId);
+        mvc.perform(post("/finance/paiements/{id}/decision",paiementId).with(user("andry.hery").roles("FINANCE"))
+                .with(csrf()).param("accepte","true"))
+            .andExpect(status().is3xxRedirection());
+        assertEquals("VALIDE",jdbc.queryForObject("select statut from achats.paiements where id=?",String.class,paiementId));
+        assertEquals(financeId,jdbc.queryForObject("select valide_par_id from achats.paiements where id=?",Long.class,paiementId));
+
+        Long paiementRefuseId=jdbc.queryForObject("""
+            insert into achats.paiements(code,facture_id,date_paiement,mode_paiement,montant_paye,statut,cree_par_id)
+            values(?,?,current_date,'CHEQUE',1,'EN_ATTENTE',?) returning id
+            """,Long.class,"PAY-TEST-"+UUID.randomUUID().toString().substring(0,8),factureId,comptableId);
+        mvc.perform(post("/finance/paiements/{id}/decision",paiementRefuseId).with(user("andry.hery").roles("FINANCE"))
+                .with(csrf()).param("accepte","false").param("commentaire","Justificatif manquant"))
+            .andExpect(status().is3xxRedirection());
+        assertEquals("REFUSE",jdbc.queryForObject("select statut from achats.paiements where id=?",String.class,paiementRefuseId));
+        assertEquals("Justificatif manquant",jdbc.queryForObject("select commentaire_validation from achats.paiements where id=?",String.class,paiementRefuseId));
+    }
+
+    @Test void avoirRefuseLaQuantiteQuiDepasseLeResteCreditable() {
+        Long factureId=jdbc.queryForObject("select id from achats.factures where code='FAC-001'",Long.class);
+        Long comptableId=jdbc.queryForObject("select id from achats.utilisateurs where nom_utilisateur='voahangy.lalao'",Long.class);
+        Map<String,Object> ligne=jdbc.queryForMap("""
+            select fl.id, fl.quantite-coalesce(sum(case when av.statut in ('EN_ATTENTE','VALIDE') then al.quantite else 0 end),0) as reste
+              from achats.facture_lignes fl left join achats.avoir_lignes al on al.facture_ligne_id=fl.id
+              left join achats.avoirs av on av.id=al.avoir_id
+             where fl.facture_id=? group by fl.id having fl.quantite-coalesce(sum(case when av.statut in ('EN_ATTENTE','VALIDE') then al.quantite else 0 end),0)>0
+             order by fl.id limit 1
+            """,factureId);
+        BigDecimal auDessus=((BigDecimal)ligne.get("reste")).add(new java.math.BigDecimal("0.001"));
+        assertThrows(IllegalArgumentException.class,()->comptabilite.creerAvoir(factureId,java.time.LocalDate.now(),
+            "Test limite quantité","",null,List.of(((Number)ligne.get("id")).longValue()),List.of(auDessus),comptableId));
     }
 
     @Test void motsDePasseInactifsNullEtCsrfSontControles() throws Exception {

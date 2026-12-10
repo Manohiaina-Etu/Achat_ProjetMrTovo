@@ -1,7 +1,11 @@
 package mg.entreprise.gestionachats.repository.paiement;
 
-import mg.entreprise.gestionachats.entity.paiement.Paiement;
 import org.springframework.data.jpa.repository.JpaRepository;
+
+import mg.entreprise.gestionachats.entity.paiement.Paiement;
+
+import java.util.List;
+
 public interface PaiementRepository extends JpaRepository<Paiement, Long> {
-    java.util.Optional<Paiement> findByCode(String code);
+    List<Paiement> findByFactureIdOrderByDatePaiementDesc(Long factureId);
 }

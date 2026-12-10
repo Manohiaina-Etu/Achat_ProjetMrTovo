@@ -1,0 +1,62 @@
+﻿<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Demandes à valider | Finance</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+
+<body>
+    <div class="shell">
+        <header class="topbar"><a class="brand" th:href="@{/}">AchatPro</a>
+            <nav th:replace="~{fragments/navigation :: finance('demandes')}"></nav><span>Finance · Andry Hery</span>
+        </header>
+        <main class="content stack">
+            <div class="page-header">
+                <div>
+                    <p class="eyebrow">Espace Finance</p>
+                    <h1>Demandes à valider</h1>
+                    <p class="muted">Montants et centres de coût à examiner.</p>
+                </div>
+            </div>
+            <div class="alert success" th:if="${succes}" th:text="${succes}"></div>
+            <div class="alert" th:if="${erreur}" th:text="${erreur}"></div>
+            <section class="card">
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Demande</th>
+                                <th>Demandeur</th>
+                                <th>Département</th>
+                                <th>Date souhaitée</th>
+                                <th>Estimation min</th>
+                                <th>Estimation max</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="d : ${demandes}">
+                                <td th:text="${d.code_demande}"></td>
+                                <td th:text="${d.nom_demandeur}"></td>
+                                <td th:text="${d.departement}"></td>
+                                <td th:text="${d.date_souhaitee}"></td>
+                                <td th:text="${d.montant_min} + ' Ar'"></td>
+                                <td th:text="${d.montant_max} + ' Ar'"></td>
+                                <td><a class="button small primary"
+                                        th:href="@{/finance/validation-demandes/{id}(id=${d.id_demande})}">Examiner</a></td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(demandes)}">
+                                <td colspan="7" class="empty">Aucune demande en attente pour Finance.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+</body>
+
+</html>

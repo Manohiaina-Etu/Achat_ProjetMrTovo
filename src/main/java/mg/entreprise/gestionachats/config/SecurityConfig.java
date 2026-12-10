@@ -18,6 +18,7 @@ public class SecurityConfig {
             .requestMatchers("/achats/**").hasRole("SERVICE_ACHAT")
             .requestMatchers("/finance/**").hasRole("FINANCE")
             .requestMatchers("/comptable/**").hasRole("COMPTABLE")
+            .requestMatchers("/api/comptabilite/**").hasRole("COMPTABLE")
             .requestMatchers("/magasin/**").hasRole("MAGASIN")
             .requestMatchers("/direction/**","/departements","/departements/**","/categories-besoin/**","/referentiels/**").hasRole("DIRECTION")
             .requestMatchers("/").authenticated().anyRequest().authenticated())

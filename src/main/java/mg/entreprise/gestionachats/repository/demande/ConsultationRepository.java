@@ -1,4 +1,4 @@
-package mg.entreprise.gestionachats.repository;
+package mg.entreprise.gestionachats.repository.demande;
 
 import java.util.*;
 import org.springframework.stereotype.Repository;

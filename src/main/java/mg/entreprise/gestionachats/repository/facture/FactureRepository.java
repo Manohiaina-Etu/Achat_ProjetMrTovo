@@ -1,7 +1,11 @@
 package mg.entreprise.gestionachats.repository.facture;
 
-import mg.entreprise.gestionachats.entity.facture.Facture;
 import org.springframework.data.jpa.repository.JpaRepository;
+
+import mg.entreprise.gestionachats.entity.facture.Facture;
+
+import java.util.Optional;
+
 public interface FactureRepository extends JpaRepository<Facture, Long> {
-    java.util.Optional<Facture> findByCode(String code);
+    Optional<Facture> findByCode(String code);
 }

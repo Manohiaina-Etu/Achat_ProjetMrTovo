@@ -1,0 +1,90 @@
+﻿<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Détail demande | Finance</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+
+<body>
+    <div class="shell">
+        <header class="topbar"><a class="brand" th:href="@{/}">AchatPro</a>
+            <nav th:replace="~{fragments/navigation :: finance('demandes')}"></nav><span>Finance · Andry Hery</span>
+        </header>
+        <main class="content stack">
+            <div class="page-header">
+                <div>
+                    <p class="eyebrow">Validation du montant</p>
+                    <h1 th:text="'Demande ' + ${demande.code}"></h1>
+                    <p class="muted" th:text="${demande.justification}"></p>
+                </div><a class="button" th:href="@{/finance/validation-demandes}">Retour</a>
+            </div>
+            <section class="card">
+                <div class="card-body">
+                    <p><b>Demandeur :</b> <span
+                            th:text="${demande.demandeur} + ' · ' + ${demande.demandeur_code}"></span></p>
+                    <p><b>Département :</b> <span th:text="${demande.departement}"></span></p>
+                    <p><b>Date souhaitée :</b> <span th:text="${demande.date_souhaitee}"></span> · <b>Date demande :</b>
+                        <span th:text="${demande.date_demande}"></span></p>
+                    <p><b>Montant estimé :</b> <span
+                            th:text="${demande.total_min} + ' à ' + ${demande.total_max} + ' Ar'"></span></p>
+                </div>
+            </section>
+            <section class="card">
+                <h2 class="card-title">Lignes d'achat et centres de coût</h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Article</th>
+                                <th>Quantité</th>
+                                <th>PU min</th>
+                                <th>PU max</th>
+                                <th>Centre de coût</th>
+                                <th>Budget alloué</th>
+                                <th>Budget consommé</th>
+                                <th>Budget restant</th>
+                                <th>Budget avant affectation</th>
+                                <th>Montant affecté</th>
+                                <th>Budget à relever</th>
+                                <th>Désignation</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="l : ${lignes}">
+                                <td th:text="${l.article}"></td>
+                                <td th:text="${l.quantite}"></td>
+                                <td th:text="${l.pu_min_estime}"></td>
+                                <td th:text="${l.pu_max_estime}"></td>
+                                <td th:text="${l.libelle_centre_de_cout}"></td>
+                                <td th:text="${l.budget_alloue != null ? l.budget_alloue + ' Ar' : '—'}"></td>
+                                <td th:text="${l.budget_consomme != null ? l.budget_consomme + ' Ar' : '—'}"></td>
+                                <td th:text="${l.budget_restant != null ? l.budget_restant + ' Ar' : '—'}"></td>
+                                <td th:text="${l.budget_avant_affectation != null ? l.budget_avant_affectation + ' Ar' : '—'}"></td>
+                                <td th:text="${l.montant_affecte != null ? l.montant_affecte + ' Ar' : '—'}"></td>
+                                <td th:text="${l.budget_a_relever != null ? l.budget_a_relever + ' Ar' : '—'}"></td>
+                                <td th:text="${l.designation}"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+            <section class="card">
+                <h2 class="card-title">Décision</h2>
+                <form class="form-grid" method="post"
+                    th:action="@{/finance/demandes/{code}/decision(code=${demande.code})}"><label>Commentaire<textarea
+                            name="commentaire" rows="3"></textarea></label>
+                    <div class="form-actions"><button class="button danger" name="accepte"
+                            value="false">Refuser</button><button class="button primary" name="accepte"
+                            value="true">Valider le montant</button></div>
+                </form>
+                <div class="card-body"><a class="button"
+                        th:href="@{/finance/validation-offres(id=${demande.code})}">Comparer les offres</a></div>
+            </section>
+        </main>
+    </div>
+</body>
+
+</html>
