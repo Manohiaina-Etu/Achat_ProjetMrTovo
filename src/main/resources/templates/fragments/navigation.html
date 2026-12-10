@@ -1,0 +1,5 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"><body>
+<nav class="nav" th:fragment="finance(active)"><a th:href="@{/finance/validation-demandes}" th:classappend="${active == 'demandes'} ? ' active'">Validation des demandes</a><a th:href="@{/finance/validation-offres}" th:classappend="${active == 'offres'} ? ' active'">Comparaison des offres</a><a th:href="@{/comptable/factures}">Factures</a><a th:href="@{/comptable/paiements}">Paiements</a></nav>
+<nav class="nav" th:fragment="comptable(active)"><a th:href="@{/comptable/validation-demandes}" th:classappend="${active == 'demandes'} ? ' active'">Validation des demandes</a><a th:href="@{/comptable/validation-offres}" th:classappend="${active == 'offres'} ? ' active'">Comparaison des offres</a><a th:href="@{/comptable/factures}" th:classappend="${active == 'factures'} ? ' active'">Factures</a><a th:href="@{/comptable/paiements}" th:classappend="${active == 'paiements'} ? ' active'">Paiements</a></nav>
+</body></html>

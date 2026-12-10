@@ -51,6 +51,10 @@ L’application écoute par défaut sur [http://localhost:8080](http://localhost
 - CRUD des catégories de besoin : liste, création, modification et suppression.
 - Validation des champs nom et description côté serveur.
 - Requêtes de recherche paginées dans les repositories, disponibles pour être utilisées par les services et contrôleurs.
+- Espaces Thymeleaf Finance et Comptable : validations, sélection des offres, factures, avoirs et paiements.
+- Routes MVC sous `/finance/**` et `/comptable/**`, et API comptable sous `/api/comptabilite/**`.
+
+Voir [`WORKFLOW_FINANCE_COMPTABLE.md`](WORKFLOW_FINANCE_COMPTABLE.md) pour le détail des parcours et des routes.
 
 Les pages des deux référentiels et les ressources statiques sont actuellement autorisées sans authentification pour faciliter les essais. La protection CSRF reste active pour les formulaires. Cette configuration est à revoir avant tout déploiement réel.
 

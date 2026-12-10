@@ -1,0 +1,65 @@
+﻿<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Paiements | Comptable</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+
+<body>
+    <div class="shell">
+        <header class="topbar"><a class="brand" th:href="@{/}">AchatPro</a>
+            <nav th:replace="~{fragments/navigation :: comptable('paiements')}"></nav><span>Comptabilité · Voahangy
+                Lalao</span>
+        </header>
+        <main class="content stack">
+            <div class="page-header">
+                <div>
+                    <p class="eyebrow">Trésorerie</p>
+                    <h1>Paiements fournisseurs</h1>
+                    <p class="muted">Les paiements nouvellement saisis restent en attente jusqu’à validation.</p>
+                </div><a class="button primary" th:href="@{/comptable/paiements/nouveau}">Nouveau paiement</a>
+            </div>
+            <div class="alert success" th:if="${succes}" th:text="${succes}"></div>
+            <div class="alert" th:if="${erreur}" th:text="${erreur}"></div>
+            <section class="card">
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Paiement</th>
+                                <th>Facture</th>
+                                <th>Fournisseur</th>
+                                <th>Date</th>
+                                <th>Mode</th>
+                                <th>Montant</th>
+                                <th>Statut</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="p : ${paiements}">
+                                <td th:text="${p.id_paiement}"></td>
+                                <td th:text="${p.id_facture}"></td>
+                                <td th:text="${p.fournisseur}"></td>
+                                <td th:text="${p.date_paiement}"></td>
+                                <td th:text="${p.mode_paiement}"></td>
+                                <td th:text="${p.montant_paiement} + ' Ar'"></td>
+                                <td><span class="badge" th:text="${p.statut}"></span></td>
+                                <td><a class="button small"
+                                        th:href="@{/comptable/paiements/{id}(id=${p.id})}">Détail</a></td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(paiements)}">
+                                <td colspan="8" class="empty">Aucun paiement enregistré.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+</body>
+
+</html>

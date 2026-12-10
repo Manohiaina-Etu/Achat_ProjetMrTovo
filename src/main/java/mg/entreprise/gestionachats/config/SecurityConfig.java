@@ -18,6 +18,7 @@ public class SecurityConfig {
                                 "/",
                                 "/departements", "/departements/**",
                                 "/categories-besoin", "/categories-besoin/**",
+                                "/finance/**", "/comptable/**", "/api/comptabilite/**",
                                 "/css/**", "/js/**", "/images/**"
                         )
                         .permitAll()
