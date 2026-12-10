@@ -1,12 +1,1 @@
-<!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head th:replace="~{fragments/head :: head('Demandes d?achat')}"></head>
-<body><div class="app">
-<nav th:replace="~{fragments/navigation :: sidebar}"></nav>
-<div><header th:replace="~{fragments/header :: header}"></header>
-<main class="main">
-<p class="note" data-socle>Socle commun : écran préparé. Les données et les actions métier seront intégrées sur les branches de chaque développeur.</p>
-<h2>Demandes d'achat</h2>
-<div class="card"><h3>Liste (département Informatique et autres)</h3><div class="tw"><table><thead><tr><th>ID demande</th><th>Demandeur</th><th>Date souhaitée</th><th>Date de création</th><th>Justification</th><th>État</th><th>Statut</th></tr></thead><tbody><tr><td class="empty" colspan="7">Aucune donnée : module métier à intégrer.</td></tr></tbody></table></div><div class="bar"><a class="btn" th:href="${liensEcran['ajouter-demande']}" th:if="${liensEcran.containsKey('ajouter-demande')}">+ Ajouter demande</a></div></div>
-
-</main></div></div></body></html>
+<!DOCTYPE html><html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"><head th:replace="~{fragments/head :: head('Demandes d’achat')}"></head><body><div class="app"><nav th:replace="~{fragments/navigation :: sidebar}"></nav><div><header th:replace="~{fragments/header :: header}"></header><main class="main"><h2>Demandes d’achat</h2><div th:replace="~{fragments/messages :: messages}"></div><div class="bar"><a sec:authorize="hasAnyRole('DEMANDEUR','DIRECTION')" class="btn" th:href="@{/demandes/nouvelle}">+ Nouvelle demande</a><a class="btn s" href="">Actualiser</a></div><form th:if="${achat}" th:action="@{/achats/demandes}" method="get" class="card"><label>Rechercher une demande<input name="code" maxlength="40" required></label><button class="btn">Rechercher</button></form><div class="card"><div class="tw"><table><thead><tr><th>ID demande</th><th>Demandeur</th><th>Département</th><th>Date souhaitée</th><th>Date de création</th><th>Justification</th><th>État</th><th>Statut</th></tr></thead><tbody><tr th:each="r:${demandes}"><td><a th:href="${achat} ? @{/achats/demandes/{c}(c=${r.id_demande})} : @{/demandes/{c}(c=${r.id_demande})}" th:text="${r.id_demande}"></a></td><td th:text="${r.demandeur}"></td><td th:text="${r.departement}"></td><td th:text="${r.date_souhaitee}"></td><td th:text="${r.date_demande}"></td><td th:text="${r.justification}"></td><td th:text="${r.etat}"></td><td th:text="${r.statut}"></td></tr></tbody></table><p class="empty" th:if="${#lists.isEmpty(demandes)}">Aucun enregistrement.</p></div></div></main></div></div></body></html>
