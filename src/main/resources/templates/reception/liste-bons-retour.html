@@ -1,12 +1,1 @@
-<!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head th:replace="~{fragments/head :: head('Bons de retour')}"></head>
-<body><div class="app">
-<nav th:replace="~{fragments/navigation :: sidebar}"></nav>
-<div><header th:replace="~{fragments/header :: header}"></header>
-<main class="main">
-<p class="note" data-socle>Socle commun : écran préparé. Les données et les actions métier seront intégrées sur les branches de chaque développeur.</p>
-<h2>Bons de retour</h2>
-<div class="card"><h3>Liste</h3><div class="tw"><table><thead><tr><th>ID Bon de retour</th><th>ID Bon de réception associé</th><th>ID Bon de commande</th><th>Fournisseur</th><th>Date de retour</th><th>Motif du retour</th><th>Quantité totale retournée</th><th>Statut</th></tr></thead><tbody><tr><td class="empty" colspan="8">Aucune donnée : module métier à intégrer.</td></tr></tbody></table></div><div class="bar"><a class="btn" th:href="${liensEcran['ajouter-bon-retour']}" th:if="${liensEcran.containsKey('ajouter-bon-retour')}">+ Ajouter bon de retour</a></div></div>
-
-</main></div></div></body></html>
+<!DOCTYPE html><html lang="fr" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments/head :: head('Bons de retour')}"></head><body><div class="app"><nav th:replace="~{fragments/navigation :: sidebar}"></nav><div><header th:replace="~{fragments/header :: header}"></header><main class="main"><div th:replace="~{fragments/messages :: messages}"></div><h2>Bons de retour</h2><div class="card"><div class="tw"><table><thead><tr><th>Code</th><th>Réception</th><th>Commande</th><th>Fournisseur</th><th>Date</th><th>Motif</th><th>Quantité</th><th>Statut</th></tr></thead><tbody><tr th:each="r : ${retours}"><td><a th:href="@{/magasin/bons-retour/{code}(code=${r['id_bon_retour']})}" th:text="${r['id_bon_retour']}"></a></td><td th:text="${r['id_bon_reception']}"></td><td th:text="${r['id_bon_commande']}"></td><td th:text="${r['fournisseur']}"></td><td th:text="${r['date_creation']}"></td><td th:text="${r['motif']}"></td><td th:text="${r['quantite_totale_retournee']}"></td><td th:text="${r['statut']}"></td></tr><tr th:if="${#lists.isEmpty(retours)}"><td colspan="8">Aucun bon de retour.</td></tr></tbody></table></div><a class="btn" th:href="@{/magasin/ajouter-bon-retour}">Créer un bon de retour</a></div></main></div></div></body></html>
