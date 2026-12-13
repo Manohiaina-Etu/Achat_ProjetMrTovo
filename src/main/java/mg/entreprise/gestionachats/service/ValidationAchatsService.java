@@ -4,6 +4,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import mg.entreprise.gestionachats.service.demande.DemandeWorkflowService;
+import mg.entreprise.gestionachats.common.exception.BusinessRuleException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -136,8 +137,50 @@ public class ValidationAchatsService {
     }
 
     @Transactional(readOnly = true)
-    public List<Map<String, Object>> demandesAvecOffres() {
-        return jdbc.queryForList("select distinct d.code as code_demande,u.nom as nom_demandeur from achats.demandes_achat d join achats.utilisateurs u on u.id=d.demandeur_id join achats.offres_fournisseur o on o.demande_id=d.id order by d.code desc");
+    public List<Map<String, Object>> demandesAvecOffres(String role) {
+        if (!List.of("FINANCE", "COMPTABLE").contains(role))
+            throw new org.springframework.security.access.AccessDeniedException("Rôle de validation inconnu.");
+        return jdbc.queryForList("""
+            select distinct d.code as code_demande,u.nom as nom_demandeur
+              from achats.demandes_achat d
+              join achats.utilisateurs u on u.id=d.demandeur_id
+              join achats.offres_fournisseur o on o.demande_id=d.id
+             where exists (
+                   select 1 from achats.validations_montant vm
+                   join achats.statuts_demande s on s.id=vm.statut_id
+                   join achats.roles r on r.id=vm.role_validateur_id
+                    where vm.demande_id=d.id and s.code='VALIDE' and r.code=?
+                      and vm.numero_tentative=(select max(vm2.numero_tentative) from achats.validations_montant vm2 where vm2.demande_id=d.id)
+             ) and not exists (
+                   select 1 from achats.choix_offres c
+                   left join achats.decisions_direction dd on dd.choix_offre_id=c.id
+                    where c.demande_id=d.id and c.actif=true
+                      and (dd.id is null or dd.decision='ACCEPTER')
+             )
+             order by d.code desc
+            """, role);
+    }
+
+    private void verifierCircuitChoixOffre(Long demandeId, String role) {
+        if (!List.of("FINANCE", "COMPTABLE").contains(role))
+            throw new org.springframework.security.access.AccessDeniedException("Rôle de validation inconnu.");
+        Long valide = jdbc.queryForObject("""
+            select count(*) from achats.validations_montant vm
+            join achats.statuts_demande s on s.id=vm.statut_id
+            join achats.roles r on r.id=vm.role_validateur_id
+            where vm.demande_id=? and vm.numero_tentative=(
+                select max(vm2.numero_tentative) from achats.validations_montant vm2 where vm2.demande_id=vm.demande_id
+            ) and s.code='VALIDE' and r.code=?
+            """, Long.class, demandeId, role);
+        if (valide == null || valide != 1)
+            throw new BusinessRuleException("Seul le rôle du circuit ayant validé le montant peut transmettre le choix d’offre.");
+        Long choixBloquant = jdbc.queryForObject("""
+            select count(*) from achats.choix_offres c
+            left join achats.decisions_direction dd on dd.choix_offre_id=c.id
+            where c.demande_id=? and c.actif=true and (dd.id is null or dd.decision='ACCEPTER')
+            """, Long.class, demandeId);
+        if (choixBloquant != null && choixBloquant > 0)
+            throw new BusinessRuleException("Un choix d’offre est déjà transmis ou approuvé pour cette demande.");
     }
 
     @Transactional(readOnly = true)
@@ -163,6 +206,8 @@ public class ValidationAchatsService {
 
     @Transactional
     public void deciderMontant(String code, String role, String login, boolean accepte, String commentaire) {
+        if (!accepte && (commentaire == null || commentaire.isBlank()))
+            throw new BusinessRuleException("Un motif est obligatoire pour refuser la demande.");
         Long demandeId = jdbc.queryForObject("select id from achats.demandes_achat where code=? for update", Long.class, code);
         Long validationId = jdbc.queryForObject("""
             select vm.id from achats.validations_montant vm
@@ -183,8 +228,7 @@ public class ValidationAchatsService {
     @Transactional
     public void choisirOffre(String codeDemande, Long offreId, String role, String login, String commentaire) {
         Long demandeId = jdbc.queryForObject("select id from achats.demandes_achat where code=? for update", Long.class, codeDemande);
-        Long montantValide = jdbc.queryForObject("select count(*) from achats.validations_montant vm join achats.statuts_demande s on s.id=vm.statut_id where vm.demande_id=? and s.code='VALIDE'", Long.class, demandeId);
-        if (montantValide == null || montantValide == 0) throw new IllegalArgumentException("Le montant de la demande doit être validé avant le choix d’une offre.");
+        verifierCircuitChoixOffre(demandeId, role);
         Long matching = jdbc.queryForObject("select count(*) from achats.offres_fournisseur where id=? and demande_id=?", Long.class, offreId, demandeId);
         if (matching == null || matching == 0) throw new IllegalArgumentException("Cette offre ne correspond pas à la demande.");
         jdbc.update("update achats.choix_offres set actif=false where demande_id=? and actif=true", demandeId);

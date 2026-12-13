@@ -26,10 +26,20 @@ public class DecisionDirectionServiceImpl implements DecisionDirectionService, m
               d.date_souhaitee,d.date_demande,u.nom AS demandeur,dep.nom AS departement,
               o.id AS offre_id,o.code AS id_offre,f.nom AS fournisseur,c.montant_ttc,
               c.date_choix,c.commentaire AS commentaire_choix,o.delai_livraison_jours,
-              o.delai_paiement_jours,o.condition_vente
+              o.delai_paiement_jours,o.condition_vente,validation.role_attendu
             FROM achats.choix_offres c JOIN achats.demandes_achat d ON d.id=c.demande_id
             JOIN achats.utilisateurs u ON u.id=d.demandeur_id JOIN achats.departements dep ON dep.id=d.departement_id
             JOIN achats.offres_fournisseur o ON o.id=c.offre_id JOIN achats.fournisseurs f ON f.id=o.fournisseur_id
+            JOIN achats.utilisateurs choix_par ON choix_par.id=c.choisi_par_id
+            JOIN achats.roles role_choix ON role_choix.id=choix_par.role_id
+            JOIN LATERAL (
+                SELECT r.code AS role_attendu,s.code AS statut
+                  FROM achats.validations_montant vm
+                  JOIN achats.roles r ON r.id=vm.role_validateur_id
+                  JOIN achats.statuts_demande s ON s.id=vm.statut_id
+                 WHERE vm.demande_id=d.id
+                 ORDER BY vm.numero_tentative DESC LIMIT 1
+            ) validation ON validation.statut='VALIDE' AND validation.role_attendu=role_choix.code
             LEFT JOIN achats.decisions_direction dd ON dd.choix_offre_id=c.id
             WHERE c.actif=true AND dd.id IS NULL ORDER BY c.date_choix,c.id
             """);
@@ -49,10 +59,20 @@ public class DecisionDirectionServiceImpl implements DecisionDirectionService, m
               d.date_souhaitee,d.date_demande,u.nom AS demandeur,dep.nom AS departement,
               o.id AS offre_id,o.code AS id_offre,f.nom AS fournisseur,c.montant_ttc,
               c.date_choix,c.commentaire AS commentaire_choix,o.delai_livraison_jours,
-              o.delai_paiement_jours,o.condition_vente
+              o.delai_paiement_jours,o.condition_vente,validation.role_attendu
             FROM achats.choix_offres c JOIN achats.demandes_achat d ON d.id=c.demande_id
             JOIN achats.utilisateurs u ON u.id=d.demandeur_id JOIN achats.departements dep ON dep.id=d.departement_id
             JOIN achats.offres_fournisseur o ON o.id=c.offre_id JOIN achats.fournisseurs f ON f.id=o.fournisseur_id
+            JOIN achats.utilisateurs choix_par ON choix_par.id=c.choisi_par_id
+            JOIN achats.roles role_choix ON role_choix.id=choix_par.role_id
+            JOIN LATERAL (
+                SELECT r.code AS role_attendu,s.code AS statut
+                  FROM achats.validations_montant vm
+                  JOIN achats.roles r ON r.id=vm.role_validateur_id
+                  JOIN achats.statuts_demande s ON s.id=vm.statut_id
+                 WHERE vm.demande_id=d.id
+                 ORDER BY vm.numero_tentative DESC LIMIT 1
+            ) validation ON validation.statut='VALIDE' AND validation.role_attendu=role_choix.code
             LEFT JOIN achats.decisions_direction dd ON dd.choix_offre_id=c.id
             WHERE c.id=? AND c.actif=true AND dd.id IS NULL
             """,choixId);

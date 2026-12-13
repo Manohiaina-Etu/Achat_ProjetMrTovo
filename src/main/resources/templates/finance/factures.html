@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Factures | Finance')}"></head>
+<body><div class="app"><nav th:replace="~{fragments/navigation :: sidebar}"></nav><div>
+    <header th:replace="~{fragments/header :: header}"></header>
+    <main class="main stack">
+        <div class="page-header"><div><p class="eyebrow">Contrôle comptable</p><h1>Factures fournisseurs</h1>
+            <p class="muted">Consultez les factures enregistrées par Comptabilité et leur solde calculé.</p></div>
+            <a class="button" th:href="@{/finance/validations-comptables}">Files à traiter</a></div>
+        <section class="card"><form method="get" th:action="@{/finance/factures}" class="toolbar">
+            <label>État de la facture<select name="statut"><option value="">Tous les états</option>
+                <option value="ENREGISTREE" th:selected="${statutFiltre == 'ENREGISTREE'}">Enregistrée</option>
+                <option value="A_TRAITER_FINANCE" th:selected="${statutFiltre == 'A_TRAITER_FINANCE'}">À traiter</option>
+                <option value="PAIEMENT_AUTORISE" th:selected="${statutFiltre == 'PAIEMENT_AUTORISE'}">Autorisée</option>
+                <option value="PARTIELLEMENT_PAYEE" th:selected="${statutFiltre == 'PARTIELLEMENT_PAYEE'}">Partielle</option>
+                <option value="PAYEE" th:selected="${statutFiltre == 'PAYEE'}">Payée</option>
+                <option value="REFUSEE" th:selected="${statutFiltre == 'REFUSEE'}">Refusée</option>
+            </select></label><button class="button primary">Filtrer</button>
+        </form><div class="table-wrap"><table><thead><tr><th>Facture</th><th>BC</th><th>Fournisseur</th><th>Date</th><th>TTC</th><th>Avoirs</th><th>Payé</th><th>Reste</th><th>Statut</th></tr></thead>
+            <tbody><tr th:each="f : ${factures}"><td><a th:href="@{/finance/factures/{id}(id=${f.id})}" th:text="${f.id_facture}"></a></td>
+                <td th:text="${f.bon_de_commande}"></td><td th:text="${f.fournisseur}"></td><td th:text="${f.date_facture}"></td>
+                <td th:text="${f.montant_initial_ttc} + ' Ar'"></td><td th:text="${f.total_avoirs} + ' Ar'"></td>
+                <td th:text="${f.total_paye} + ' Ar'"></td><td th:text="${f.reste_a_payer} + ' Ar'"></td><td><span class="badge" th:text="${f.statut}"></span></td></tr>
+            <tr th:if="${#lists.isEmpty(factures)}"><td colspan="9" class="empty">Aucune facture pour ce filtre.</td></tr></tbody></table></div></section>
+    </main>
+</div></div></body></html>

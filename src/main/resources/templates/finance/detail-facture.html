@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Détail facture | Finance')}"></head>
+<body><div class="app"><nav th:replace="~{fragments/navigation :: sidebar}"></nav><div>
+    <header th:replace="~{fragments/header :: header}"></header>
+    <main class="main document-view stack">
+        <div class="page-header"><div><p class="eyebrow">Facture fournisseur</p><h1 th:text="${facture.id_facture}"></h1>
+            <p class="muted" th:text="${facture.fournisseur} + ' · ' + ${facture.date_facture}"></p></div>
+            <a class="button" th:href="@{/finance/factures}">Retour</a></div>
+        <section class="card"><h2 class="card-title">Pièces d’achat</h2><div class="card-body">
+            <p>Bon de commande : <b th:text="${facture.bon_de_commande}"></b></p>
+            <p>Bons de réception : <b th:each="r,iter : ${receptions}" th:text="${r.code} + (iter.last ? '' : ', ')"></b></p>
+            <p>Commentaire : <span th:text="${facture.commentaire}"></span></p>
+            <p>Enregistrée par <span th:text="${facture.enregistre_par ?: 'Utilisateur historique inconnu'}"></span> · transmise le <span th:text="${facture.date_creation}"></span></p>
+        </div></section>
+        <section class="card"><h2 class="card-title">Historique d’enregistrement et de décision</h2><div class="table-wrap"><table><thead><tr><th>Date</th><th>Événement</th><th>Statut</th><th>Utilisateur</th><th>Rôle</th><th>Commentaire</th></tr></thead>
+            <tbody><tr th:each="h : ${historiqueFacture}"><td th:text="${h.date_evenement}"></td><td th:text="${h.evenement_code}"></td><td th:text="${h.statut}"></td><td th:text="${h.utilisateur ?: '—'}"></td><td th:text="${h.role ?: '—'}"></td><td th:text="${h.commentaire}"></td></tr><tr th:if="${#lists.isEmpty(historiqueFacture)}"><td colspan="6" class="empty">Aucun historique disponible.</td></tr></tbody></table></div></section>
+        <section class="card"><h2 class="card-title">Lignes de facture</h2><div class="table-wrap"><table>
+            <thead><tr><th>Article</th><th>Quantité</th><th>PU HT</th><th>HT</th><th>TVA</th><th>TTC</th></tr></thead>
+            <tbody><tr th:each="l : ${lignes}"><td th:text="${l.article}"></td><td th:text="${l.quantite}"></td><td th:text="${l.prix_unitaire_ht}"></td><td th:text="${l.montant_ht}"></td><td th:text="${l.taux_tva} + ' %'"></td><td th:text="${l.montant_ttc}"></td></tr></tbody>
+        </table></div><div class="financial"><span>HT : <b th:text="${facture.total_ht} + ' Ar'"></b></span><span>TVA : <b th:text="${facture.total_tva} + ' Ar'"></b></span><span>TTC : <b th:text="${facture.montant_initial_ttc} + ' Ar'"></b></span></div></section>
+        <section class="card"><h2 class="card-title">Solde et décision Finance</h2><div class="card-body">
+            <p>Statut : <b th:text="${facture.statut}"></b></p><p>Avoirs validés : <b th:text="${facture.total_avoirs} + ' Ar'"></b></p>
+            <p>Net à payer : <b th:text="${facture.montant_net_a_payer} + ' Ar'"></b></p><p>Déjà payé : <b th:text="${facture.total_paye} + ' Ar'"></b></p>
+            <p>Reste : <b th:text="${facture.reste_a_payer} + ' Ar'"></b></p>
+            <p th:if="${facture.decision_finance_par}">Décision prise par <span th:text="${facture.decision_finance_par}"></span>, le <span th:text="${facture.decision_finance_le}"></span> : <span th:text="${facture.commentaire_decision_finance}"></span></p>
+            <div th:if="${facture.statut == 'ENREGISTREE' or facture.statut == 'A_TRAITER_FINANCE'}">
+                <form method="post" th:action="@{/finance/factures/{id}/decision(id=${facture.id})}" class="form-grid">
+                    <label>Commentaire / motif<textarea name="commentaire" maxlength="500" rows="2"></textarea></label>
+                    <div class="form-actions"><button class="button primary" name="autoriser" value="true">Autoriser le paiement</button><button class="button" name="autoriser" value="false" required>Refuser</button></div>
+                </form>
+            </div>
+            <a class="button primary" th:if="${(facture.statut == 'PAIEMENT_AUTORISE' or facture.statut == 'PARTIELLEMENT_PAYEE') and facture.reste_a_payer > 0}" th:href="@{/finance/factures/{id}/paiement(id=${facture.id})}">Effectuer un paiement</a>
+        </div></section>
+        <section class="card"><h2 class="card-title">Paiements associés</h2><div class="table-wrap"><table><thead><tr><th>Référence</th><th>Date</th><th>Montant</th><th>Statut paiement</th></tr></thead>
+            <tbody><tr th:each="p : ${paiements}"><td><a th:href="@{/finance/paiements/{id}(id=${p.id})}" th:text="${p.id_paiement}"></a></td><td th:text="${p.date_paiement}"></td><td th:text="${p.montant_paiement} + ' Ar'"></td><td th:text="${p.statut}"></td></tr><tr th:if="${#lists.isEmpty(paiements)}"><td colspan="4" class="empty">Aucun paiement enregistré.</td></tr></tbody>
+        </table></div></section>
+    </main>
+</div></div></body></html>

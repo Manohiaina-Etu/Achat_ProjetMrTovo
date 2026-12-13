@@ -33,9 +33,36 @@ public class ComptabiliteService {
         return jdbc.queryForList("select * from achats.v_factures order by date_facture desc, id desc");
     }
 
+    /** Factures consultables par Finance; les pièces bloquées ou annulées restent hors de sa file. */
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> facturesFinance(String statut) {
+        Set<String> statutsPermis = Set.of("ENREGISTREE", "A_TRAITER_FINANCE", "PAIEMENT_AUTORISE",
+                "PARTIELLEMENT_PAYEE", "PAYEE", "REFUSEE");
+        if (statut != null && !statut.isBlank()) {
+            if (!statutsPermis.contains(statut)) throw new IllegalArgumentException("Filtre de statut inconnu.");
+            return jdbc.queryForList("select * from achats.v_factures where statut=? order by date_facture desc,id desc", statut);
+        }
+        return jdbc.queryForList("select * from achats.v_factures where statut in ('ENREGISTREE','A_TRAITER_FINANCE','PAIEMENT_AUTORISE','PARTIELLEMENT_PAYEE','PAYEE','REFUSEE') order by date_facture desc,id desc");
+    }
+
     @Transactional(readOnly = true)
     public Map<String, Object> facture(Long id) {
-        return jdbc.queryForMap("select vf.*,f.commentaire from achats.v_factures vf join achats.factures f on f.id=vf.id where vf.id = ?", id);
+        return jdbc.queryForMap("""
+            select vf.*,f.commentaire,f.date_creation,f.commentaire_decision_finance,f.decision_finance_le,
+                   financeur.nom as decision_finance_par,comptable.nom as enregistre_par
+              from achats.v_factures vf join achats.factures f on f.id=vf.id
+              left join achats.utilisateurs financeur on financeur.id=f.decision_finance_par_id
+              left join achats.utilisateurs comptable on comptable.id=f.cree_par_id
+             where vf.id=?
+            """, id);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> facturePayableFinance(Long id) {
+        return jdbc.queryForMap("""
+            select * from achats.v_factures
+             where id=? and statut in ('PAIEMENT_AUTORISE','PARTIELLEMENT_PAYEE') and reste_a_payer>0
+            """, id);
     }
 
     @Transactional(readOnly = true)
@@ -48,11 +75,35 @@ public class ComptabiliteService {
     }
 
     @Transactional(readOnly = true)
+    public List<Map<String, Object>> avoirsFacture(Long factureId) {
+        return jdbc.queryForList("""
+            select v.*,a.valide_par_id,a.date_decision,a.commentaire_validation
+              from achats.v_avoirs v join achats.avoirs a on a.id=v.id
+             where a.facture_id=? order by a.date_avoir,a.id
+            """, factureId);
+    }
+
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> paiements() {
         return jdbc.queryForList("""
             select v.*, p.facture_id, p.valide_par_id, p.date_decision, p.commentaire_validation
               from achats.v_paiements_details v join achats.paiements p on p.id=v.id
              order by v.date_paiement desc, v.id desc
+            """);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> paiementsFinance() {
+        return jdbc.queryForList("""
+            select v.*,p.facture_id,p.reference_transaction,p.cree_par_id,p.cree_le,
+                   p.comptabilise_par_id,p.comptabilise_le,p.reference_comptable,
+                   exists(select 1 from achats.justificatifs_paiement j where j.paiement_id=p.id) as preuve_fichier
+              from achats.v_paiements_details v
+              join achats.paiements p on p.id=v.id
+              join achats.utilisateurs u on u.id=p.cree_par_id
+              join achats.roles r on r.id=u.role_id
+             where r.code='FINANCE'
+             order by v.date_paiement desc,v.id desc
             """);
     }
 
@@ -77,18 +128,57 @@ public class ComptabiliteService {
     }
 
     @Transactional(readOnly = true)
-    public List<Map<String, Object>> paiementsAValider() {
-        return jdbc.queryForList("""
-            select p.id, p.code, f.code as facture, fo.nom as fournisseur, p.date_paiement,
-                   p.mode_paiement, p.reference_transaction, p.montant_paye, p.justificatif,
-                   p.commentaire, u.nom as cree_par,
-                   exists(select 1 from achats.justificatifs_paiement j where j.paiement_id=p.id) as fichier_disponible
-              from achats.paiements p join achats.factures f on f.id=p.facture_id
-              join achats.fournisseurs fo on fo.id=f.fournisseur_id
-              join achats.utilisateurs u on u.id=p.cree_par_id
-             where p.statut='EN_ATTENTE'
-             order by p.cree_le, p.id
-            """);
+    public List<Map<String, Object>> facturesAValiderFinance() {
+        return jdbc.queryForList("select * from achats.v_factures where statut in ('ENREGISTREE','A_TRAITER_FINANCE') order by date_facture,id");
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> facturesAutorisables() {
+        return jdbc.queryForList("select * from achats.v_factures where statut in ('PAIEMENT_AUTORISE','PARTIELLEMENT_PAYEE') and reste_a_payer>0 order by date_facture,id");
+    }
+
+    @Transactional
+    public void deciderFactureFinance(Long factureId, Long financeurId, boolean autoriser, String commentaire) {
+        verifierFinanceurDistinct(financeurId);
+        if (!autoriser && safe(commentaire).isBlank())
+            throw new IllegalArgumentException("Un motif est obligatoire pour refuser le paiement de la facture.");
+        int modifie = jdbc.update("""
+            update achats.factures set statut=?, decision_finance_par_id=?, decision_finance_le=current_timestamp,
+                   commentaire_decision_finance=?
+             where id=? and statut in ('ENREGISTREE','A_TRAITER_FINANCE')
+            """, autoriser ? "PAIEMENT_AUTORISE" : "REFUSEE", financeurId, safe(commentaire), factureId);
+        if (modifie != 1) throw new IllegalArgumentException("Facture introuvable ou déjà traitée par Finance.");
+        jdbc.update("""
+            insert into achats.historique_factures(facture_id,evenement_code,statut,utilisateur_id,commentaire)
+            values(?,?,?,?,?)
+            """, factureId, "DECISION_FINANCE_" + (autoriser ? "AUTORISEE" : "REFUSEE"),
+                autoriser ? "PAIEMENT_AUTORISE" : "REFUSEE", financeurId, safe(commentaire));
+        jdbc.update("insert into achats.notifications(destinataire_role_id,message) select id,? from achats.roles where code='COMPTABLE'",
+                "Finance a " + (autoriser ? "autorisé le paiement de la facture" : "refusé le paiement de la facture") + " #" + factureId + ".");
+    }
+
+    @Transactional
+    public void comptabiliserPaiement(Long paiementId, Long comptableId, String referenceComptable, String commentaire) {
+        Long autorise = jdbc.queryForObject("""
+            select count(*) from achats.utilisateurs u join achats.roles r on r.id=u.role_id
+             where u.id=? and u.actif=true and r.code='COMPTABLE'
+            """, Long.class, comptableId);
+        if (autorise == null || autorise != 1) throw new IllegalArgumentException("Seul un compte Comptable actif peut comptabiliser un paiement.");
+        Map<String,Object> paiement = jdbc.queryForMap("select statut,justificatif,reference_transaction from achats.paiements where id=? for update", paiementId);
+        if (!"EFFECTUE".equals(paiement.get("statut"))) throw new IllegalArgumentException("Seul un paiement effectué peut être comptabilisé.");
+        String preuve = (String) paiement.get("justificatif");
+        String reference = (String) paiement.get("reference_transaction");
+        if (!aUnJustificatif(paiementId) && (preuve == null || preuve.isBlank()) && (reference == null || reference.isBlank()))
+            throw new IllegalArgumentException("Aucune preuve de paiement vérifiable n’est disponible.");
+        if (safe(referenceComptable).isBlank()) throw new IllegalArgumentException("La référence comptable est obligatoire.");
+        int modifie = jdbc.update("""
+            update achats.paiements set statut='COMPTABILISE',comptabilise_par_id=?,comptabilise_le=current_timestamp,
+                   reference_comptable=?,commentaire=case when ?='' then commentaire else ? end
+             where id=? and statut='EFFECTUE'
+            """, comptableId, safe(referenceComptable), safe(commentaire), safe(commentaire), paiementId);
+        if (modifie != 1) throw new IllegalArgumentException("Le paiement a déjà été comptabilisé.");
+        jdbc.update("insert into achats.notifications(destinataire_role_id,message) select id,? from achats.roles where code='FINANCE'",
+                "Le paiement " + paiementId + " a été comptabilisé par le Comptable.");
     }
 
     @Transactional
@@ -116,39 +206,6 @@ public class ComptabiliteService {
             throw new IllegalArgumentException("Le bon de retour associé doit encore être validé pour approuver l’avoir.");
     }
 
-    @Transactional
-    public void deciderPaiement(Long paiementId, Long financeurId, boolean accepter, String commentaire) {
-        verifierFinanceurDistinct(financeurId);
-        if (accepter) verifierSoldeAuMomentValidation(paiementId);
-        String nouveauStatut = accepter ? "VALIDE" : "REFUSE";
-        int modifie = jdbc.update("""
-            update achats.paiements
-               set statut=?, valide_par_id=?, date_decision=current_timestamp, commentaire_validation=?
-             where id=? and statut='EN_ATTENTE' and cree_par_id<>?
-            """, nouveauStatut, financeurId, safe(commentaire), paiementId, financeurId);
-        if (modifie != 1) throw new IllegalArgumentException("Paiement introuvable, déjà traité ou créé par ce compte Finance.");
-    }
-
-    private void verifierSoldeAuMomentValidation(Long paiementId) {
-        Map<String,Object> paiement = jdbc.queryForMap("""
-            select facture_id, montant_paye, reference_transaction, justificatif from achats.paiements
-             where id=? and statut='EN_ATTENTE' for update
-            """, paiementId);
-        Long factureId = ((Number) paiement.get("facture_id")).longValue();
-        String reference = (String) paiement.get("reference_transaction");
-        String justificatif = (String) paiement.get("justificatif");
-        if ((reference == null || reference.isBlank()) && (justificatif == null || justificatif.isBlank()))
-            throw new IllegalArgumentException("Ajoute une référence bancaire ou un justificatif avant de valider ce paiement.");
-        jdbc.queryForObject("select id from achats.factures where id=? for update", Long.class, factureId);
-        BigDecimal reste = jdbc.queryForObject("select reste_a_payer from achats.v_factures where id=?", BigDecimal.class, factureId);
-        BigDecimal autresEnAttente = jdbc.queryForObject("""
-            select coalesce(sum(montant_paye),0) from achats.paiements
-             where facture_id=? and id<>? and statut='EN_ATTENTE'
-            """, BigDecimal.class, factureId, paiementId);
-        if (((BigDecimal) paiement.get("montant_paye")).compareTo(reste.subtract(autresEnAttente).max(BigDecimal.ZERO)) > 0)
-            throw new IllegalArgumentException("Le solde de la facture a changé : corrige ou refuse ce paiement avant validation.");
-    }
-
     private void verifierFinanceurDistinct(Long financeurId) {
         Long autorise = jdbc.queryForObject("""
             select count(*) from achats.utilisateurs u join achats.roles r on r.id=u.role_id
@@ -157,11 +214,41 @@ public class ComptabiliteService {
         if (autorise == null || autorise != 1) throw new IllegalArgumentException("Seul un compte Finance actif peut traiter cette demande.");
     }
 
+    private void verifierComptableActif(Long comptableId) {
+        Long autorise = jdbc.queryForObject("""
+            select count(*) from achats.utilisateurs u join achats.roles r on r.id=u.role_id
+             where u.id=? and u.actif=true and r.code='COMPTABLE'
+            """, Long.class, comptableId);
+        if (autorise == null || autorise != 1)
+            throw new IllegalArgumentException("Seul un compte Comptable actif peut enregistrer une facture.");
+    }
+
     private String safe(String value) { return value == null ? "" : value.trim(); }
 
     @Transactional(readOnly = true)
     public Map<String, Object> paiement(Long id) {
-        return jdbc.queryForMap("select v.*, p.facture_id from achats.v_paiements_details v join achats.paiements p on p.id=v.id where v.id=?", id);
+        return jdbc.queryForMap("""
+            select v.*,p.facture_id,p.cree_par_id,p.cree_le,p.reference_transaction,
+                   financeur.nom as auteur_finance,role_auteur.libelle as role_auteur,
+                   p.comptabilise_par_id,p.comptabilise_le,
+                   p.reference_comptable,comptable.nom as comptabilise_par
+              from achats.v_paiements_details v join achats.paiements p on p.id=v.id
+              join achats.utilisateurs financeur on financeur.id=p.cree_par_id
+              join achats.roles role_auteur on role_auteur.id=financeur.role_id
+              left join achats.utilisateurs comptable on comptable.id=p.comptabilise_par_id
+             where v.id=?
+            """, id);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> paiementsFacture(Long factureId) {
+        return jdbc.queryForList("""
+            select v.*,p.facture_id,p.reference_transaction,p.comptabilise_par_id,
+                   p.comptabilise_le,p.reference_comptable,
+                   exists(select 1 from achats.justificatifs_paiement j where j.paiement_id=p.id) as preuve_fichier
+              from achats.v_paiements_details v join achats.paiements p on p.id=v.id
+             where p.facture_id=? order by p.date_paiement,p.id
+            """, factureId);
     }
 
     @Transactional(readOnly = true)
@@ -173,6 +260,7 @@ public class ComptabiliteService {
                           join achats.bons_reception br on br.bon_commande_id=bc.id
                           join achats.bons_reception_lignes brl on brl.bon_reception_id=br.id
                          where brl.quantite_acceptee > coalesce((select sum(fl.quantite) from achats.facture_lignes fl where fl.bon_reception_ligne_id=brl.id),0)
+                           + coalesce((select sum(rl.quantite_a_retourner) from achats.bons_retour_lignes rl join achats.bons_retour r on r.id=rl.bon_retour_id where rl.bon_reception_ligne_id=brl.id and r.statut in ('VALIDE','EFFECTUE')),0)
                          order by bc.code desc
                         """);
     }
@@ -183,7 +271,7 @@ public class ComptabiliteService {
                 """
                         select brl.id as reception_ligne_id, br.id as reception_id, br.code as reception,
                                a.nom as article, a.id as article_id,
-                               (brl.quantite_acceptee-coalesce((select sum(fl.quantite) from achats.facture_lignes fl where fl.bon_reception_ligne_id=brl.id),0)) as quantite_restante,
+                               greatest(brl.quantite_acceptee-coalesce((select sum(fl.quantite) from achats.facture_lignes fl where fl.bon_reception_ligne_id=brl.id),0)-coalesce((select sum(rl.quantite_a_retourner) from achats.bons_retour_lignes rl join achats.bons_retour r on r.id=rl.bon_retour_id where rl.bon_reception_ligne_id=brl.id and r.statut in ('VALIDE','EFFECTUE')),0),0) as quantite_restante,
                                bcl.prix_unitaire_ht, bcl.taux_tva
                           from achats.bons_reception br
                           join achats.bons_reception_lignes brl on brl.bon_reception_id=br.id
@@ -192,6 +280,7 @@ public class ComptabiliteService {
                           join achats.demandes_achat_lignes dal on dal.id=bcl.demande_ligne_id
                           join achats.articles a on a.id=dal.article_id
                          where bc.id=? and brl.quantite_acceptee > coalesce((select sum(fl.quantite) from achats.facture_lignes fl where fl.bon_reception_ligne_id=brl.id),0)
+                           + coalesce((select sum(rl.quantite_a_retourner) from achats.bons_retour_lignes rl join achats.bons_retour r on r.id=rl.bon_retour_id where rl.bon_reception_ligne_id=brl.id and r.statut in ('VALIDE','EFFECTUE')),0)
                          order by br.date_reception,brl.id
                         """,
                 commandeId);
@@ -246,6 +335,17 @@ public class ComptabiliteService {
     }
 
     @Transactional(readOnly = true)
+    public List<Map<String,Object>> historiqueFacture(Long factureId) {
+        return jdbc.queryForList("""
+            select h.date_evenement,h.evenement_code,h.statut,h.commentaire,u.nom as utilisateur,r.libelle as role
+              from achats.historique_factures h
+              left join achats.utilisateurs u on u.id=h.utilisateur_id
+              left join achats.roles r on r.id=u.role_id
+             where h.facture_id=? order by h.date_evenement,h.id
+            """, factureId);
+    }
+
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> facturesPourAvoir() {
         return jdbc.queryForList(
                 "select id,id_facture,fournisseur,date_facture,montant_initial_ttc,reste_a_payer from achats.v_factures order by date_facture desc");
@@ -253,7 +353,8 @@ public class ComptabiliteService {
 
     @Transactional
     public String creerFacture(Long commandeId, LocalDate date, String commentaire,
-            List<Long> ligneReceptionIds, List<BigDecimal> quantites) {
+            List<Long> ligneReceptionIds, List<BigDecimal> quantites, Long comptableId) {
+        verifierComptableActif(comptableId);
         if (date == null || date.isAfter(LocalDate.now()))
             throw new IllegalArgumentException("Date de facture invalide.");
         if (ligneReceptionIds == null || ligneReceptionIds.isEmpty() || quantites == null || ligneReceptionIds.size() != quantites.size())
@@ -265,13 +366,14 @@ public class ComptabiliteService {
         Set<Long> uniques = new HashSet<>(ligneReceptionIds);
         if (uniques.size() != ligneReceptionIds.size())
             throw new IllegalArgumentException("Une ligne de rÃ©ception ne peut Ãªtre ajoutÃ©e deux fois.");
+        jdbc.queryForObject("select id from achats.bons_commande where id=? for update", Long.class, commandeId);
         Map<String, Object> commande = jdbc.queryForMap("select fournisseur_id from achats.bons_commande where id=?",
                 commandeId);
         String code = "FAC-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         Long factureId = jdbc.queryForObject(
-                "insert into achats.factures(code,bon_commande_id,fournisseur_id,date_facture,commentaire) values(?,?,?,?,?) returning id",
+                "insert into achats.factures(code,bon_commande_id,fournisseur_id,date_facture,commentaire,cree_par_id) values(?,?,?,?,?,?) returning id",
                 Long.class, code, commandeId, commande.get("fournisseur_id"), date,
-                commentaire == null ? "" : commentaire);
+                commentaire == null ? "" : commentaire, comptableId);
         for (int i = 0; i < ligneReceptionIds.size(); i++) {
             Long ligneId = ligneReceptionIds.get(i);
             BigDecimal q = quantites.get(i);
@@ -279,7 +381,8 @@ public class ComptabiliteService {
             Map<String, Object> ligne = jdbc.queryForMap(
                     """
                             select br.id as reception_id,br.bon_commande_id,bcl.prix_unitaire_ht,bcl.taux_tva,dal.article_id,
-                                   brl.quantite_acceptee-coalesce((select sum(fl.quantite) from achats.facture_lignes fl where fl.bon_reception_ligne_id=brl.id),0) as reste
+                                   brl.quantite_acceptee-coalesce((select sum(fl.quantite) from achats.facture_lignes fl where fl.bon_reception_ligne_id=brl.id),0)
+                                     -coalesce((select sum(rl.quantite_a_retourner) from achats.bons_retour_lignes rl join achats.bons_retour r on r.id=rl.bon_retour_id where rl.bon_reception_ligne_id=brl.id and r.statut in ('VALIDE','EFFECTUE')),0) as reste
                               from achats.bons_reception_lignes brl join achats.bons_reception br on br.id=brl.bon_reception_id
                               join achats.bons_commande_lignes bcl on bcl.id=brl.bon_commande_ligne_id
                               join achats.demandes_achat_lignes dal on dal.id=bcl.demande_ligne_id where brl.id=?
@@ -297,6 +400,10 @@ public class ComptabiliteService {
                     factureId, ligneId, ligne.get("article_id"), q, ligne.get("prix_unitaire_ht"),
                     ligne.get("taux_tva"));
         }
+        jdbc.update("insert into achats.notifications(destinataire_role_id,message) select id,? from achats.roles where code='FINANCE'",
+                "Facture " + code + " enregistrée par le Comptable et disponible pour décision Finance.");
+        jdbc.update("insert into achats.historique_factures(facture_id,evenement_code,statut,utilisateur_id,commentaire) values(?,'ENREGISTREE_TRANSMISE_FINANCE','A_TRAITER_FINANCE',?,?)",
+                factureId, comptableId, "Facture fournisseur enregistrée et transmise à Finance pour contrôle.");
         return code;
     }
 
@@ -427,8 +534,12 @@ public class ComptabiliteService {
     public Paiement enregistrerPaiement(Long factureId, LocalDate date, String mode,
             String reference, BigDecimal montant, String justificatif,
             String commentaire, Long utilisateurId) {
+        verifierFinanceurDistinct(utilisateurId);
         var facture = factures.findById(factureId)
                 .orElseThrow(() -> new IllegalArgumentException("Facture inconnue : " + factureId));
+        String statutFacture = jdbc.queryForObject("select statut from achats.factures where id=? for update", String.class, factureId);
+        if (!List.of("PAIEMENT_AUTORISE", "PARTIELLEMENT_PAYEE").contains(statutFacture))
+            throw new IllegalArgumentException("Finance doit d’abord autoriser cette facture et elle doit avoir un solde restant.");
         if (date == null || date.isAfter(LocalDate.now()))
             throw new IllegalArgumentException("La date du paiement est invalide.");
         if (!List.of("ESPECES", "VIREMENT_BANCAIRE", "CHEQUE").contains(mode))
@@ -437,11 +548,10 @@ public class ComptabiliteService {
             throw new IllegalArgumentException("Le montant doit Ãªtre supÃ©rieur Ã  zÃ©ro.");
         BigDecimal reste = jdbc.queryForObject("select reste_a_payer from achats.v_factures where id = ?",
                 BigDecimal.class, factureId);
-        BigDecimal paiementsEnAttente = jdbc.queryForObject(
-                "select coalesce(sum(montant_paye),0) from achats.paiements where facture_id=? and statut='EN_ATTENTE'",
-                BigDecimal.class, factureId);
-        if (montant.compareTo(reste.subtract(paiementsEnAttente).max(BigDecimal.ZERO)) > 0)
-            throw new IllegalArgumentException("Le montant dÃ©passe le reste Ã  payer disponible.");
+        if (montant.compareTo(reste.max(BigDecimal.ZERO)) > 0)
+            throw new IllegalArgumentException("Le montant dépasse le reste à payer disponible.");
+        if ((reference == null || reference.isBlank()) && (justificatif == null || justificatif.isBlank()))
+            throw new IllegalArgumentException("Une référence de transaction ou une preuve de paiement est obligatoire.");
 
         Paiement p = new Paiement();
         p.setCode("PAY-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
@@ -450,11 +560,21 @@ public class ComptabiliteService {
         p.setModePaiement(mode);
         p.setReferenceTransaction(reference);
         p.setMontantPaye(montant);
-        p.setStatut("EN_ATTENTE");
+        p.setStatut("EFFECTUE");
         p.setJustificatif(justificatif);
         p.setCommentaire(commentaire == null ? "" : commentaire);
         p.setCreeParId(utilisateurId);
-        return paiements.save(p);
+        Paiement enregistre = paiements.saveAndFlush(p);
+        BigDecimal nouveauReste = reste.subtract(montant).max(BigDecimal.ZERO);
+        String nouveauStatut = nouveauReste.signum() == 0 ? "PAYEE" : "PARTIELLEMENT_PAYEE";
+        jdbc.update("update achats.factures set statut=? where id=? and statut in ('PAIEMENT_AUTORISE','PARTIELLEMENT_PAYEE')",
+                nouveauStatut, factureId);
+        jdbc.update("insert into achats.historique_factures(facture_id,evenement_code,statut,utilisateur_id,commentaire) values(?,?,?,?,?)",
+                factureId, "PAIEMENT_EFFECTUE_" + enregistre.getCode(), nouveauStatut, utilisateurId,
+                "Paiement " + enregistre.getCode() + " exécuté par Finance.");
+        jdbc.update("insert into achats.notifications(destinataire_role_id,message) select id,? from achats.roles where code='COMPTABLE'",
+                "Paiement " + enregistre.getCode() + " effectué par Finance, preuve disponible pour comptabilisation.");
+        return enregistre;
     }
 }
 

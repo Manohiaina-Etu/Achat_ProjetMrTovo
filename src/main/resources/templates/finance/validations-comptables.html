@@ -8,8 +8,8 @@
     <main class="main stack">
         <div class="page-header"><div>
             <p class="eyebrow">Contrôle comptable</p>
-            <h1>Avoirs et paiements à valider</h1>
-            <p class="muted">Valide uniquement les pièces justificatives vérifiées. Un refus doit être motivé.</p>
+            <h1>Avoirs et autorisations de paiement</h1>
+            <p class="muted">Finance autorise le paiement de la facture, puis enregistre le paiement réellement exécuté avec sa preuve.</p>
         </div></div>
         <div class="alert success" th:if="${succes}" th:text="${succes}"></div>
         <div class="alert" th:if="${erreur}" th:text="${erreur}"></div>
@@ -32,22 +32,33 @@
             </table></div>
         </section>
         <section class="card">
-            <h2 class="card-title">Paiements en attente</h2>
+            <h2 class="card-title">Factures à traiter</h2>
             <div class="table-wrap"><table>
-                <thead><tr><th>Paiement</th><th>Facture</th><th>Fournisseur</th><th>Créé par</th><th>Date</th><th>Mode</th><th>Référence</th><th>Justificatif</th><th>Montant</th><th>Décision</th></tr></thead>
+                <thead><tr><th>Facture</th><th>Fournisseur</th><th>Date</th><th>Montant TTC</th><th>Avoirs validés</th><th>Net à payer</th><th>Déjà payé</th><th>Reste</th><th>Décision</th></tr></thead>
                 <tbody>
-                <tr th:each="p : ${paiements}">
-                    <td th:text="${p.code}"></td><td th:text="${p.facture}"></td><td th:text="${p.fournisseur}"></td>
-                    <td th:text="${p.cree_par}"></td><td th:text="${p.date_paiement}"></td><td th:text="${p.mode_paiement}"></td><td th:text="${p.reference_transaction}"></td><td><a th:if="${p.fichier_disponible}" th:href="@{/finance/paiements/{id}/justificatif(id=${p.id})}">Télécharger</a><span th:unless="${p.fichier_disponible}" th:text="${p.justificatif}"></span></td>
-                    <td th:text="${p.montant_paye} + ' Ar'"></td>
-                    <td><form method="post" th:action="@{/finance/paiements/{id}/decision(id=${p.id})}" class="form-grid">
+                <tr th:each="f : ${factures}">
+                    <td th:text="${f.id_facture}"></td><td th:text="${f.fournisseur}"></td><td th:text="${f.date_facture}"></td>
+                    <td th:text="${f.montant_initial_ttc} + ' Ar'"></td><td th:text="${f.total_avoirs} + ' Ar'"></td>
+                    <td th:text="${f.montant_net_a_payer} + ' Ar'"></td><td th:text="${f.total_paye} + ' Ar'"></td><td th:text="${f.reste_a_payer} + ' Ar'"></td>
+                    <td><form method="post" th:action="@{/finance/factures/{id}/decision(id=${f.id})}" class="form-grid">
                         <input type="text" name="commentaire" maxlength="500" placeholder="Motif obligatoire si refusé" required>
-                        <button class="button small primary" name="accepte" value="true" formnovalidate>Valider</button>
-                        <button class="button small" name="accepte" value="false">Refuser</button>
+                        <button class="button small primary" name="autoriser" value="true" formnovalidate>Autoriser</button>
+                        <button class="button small" name="autoriser" value="false">Refuser</button>
                     </form></td>
                 </tr>
-                <tr th:if="${#lists.isEmpty(paiements)}"><td colspan="10" class="empty">Aucun paiement en attente.</td></tr>
+                <tr th:if="${#lists.isEmpty(factures)}"><td colspan="9" class="empty">Aucune facture à traiter.</td></tr>
                 </tbody>
+            </table></div>
+        </section>
+        <section class="card">
+            <h2 class="card-title">Paiements autorisés avec solde restant</h2>
+            <p class="muted">Après l’exécution du paiement, saisissez la transaction et sa preuve.</p>
+            <div class="table-wrap"><table><thead><tr><th>Facture</th><th>Fournisseur</th><th>Net à payer</th><th>Déjà payé</th><th>Reste</th><th>Action</th></tr></thead>
+                <tbody><tr th:each="f : ${facturesAutorisables}">
+                    <td th:text="${f.id_facture}"></td><td th:text="${f.fournisseur}"></td><td th:text="${f.montant_net_a_payer} + ' Ar'"></td>
+                    <td th:text="${f.total_paye} + ' Ar'"></td><td th:text="${f.reste_a_payer} + ' Ar'"></td>
+                    <td><a class="button small primary" th:href="@{/finance/factures/{id}/paiement(id=${f.id})}">Enregistrer le paiement effectué</a></td>
+                </tr><tr th:if="${#lists.isEmpty(facturesAutorisables)}"><td colspan="6" class="empty">Aucune facture autorisée à payer.</td></tr></tbody>
             </table></div>
         </section>
     </main>

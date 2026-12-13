@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Paiements | Finance')}"></head>
+<body><div class="app"><nav th:replace="~{fragments/navigation :: sidebar}"></nav><div>
+    <header th:replace="~{fragments/header :: header}"></header>
+    <main class="main stack"><div class="page-header"><div><p class="eyebrow">Trésorerie</p><h1>Paiements exécutés</h1>
+        <p class="muted">Suivez les transactions Finance et leur comptabilisation.</p></div></div>
+        <section class="card"><div class="table-wrap"><table><thead><tr><th>Référence</th><th>Facture</th><th>Fournisseur</th><th>Date</th><th>Montant</th><th>Mode</th><th>Référence transaction</th><th>Statut</th><th>Preuve</th></tr></thead>
+            <tbody><tr th:each="p : ${paiements}"><td><a th:href="@{/finance/paiements/{id}(id=${p.id})}" th:text="${p.id_paiement}"></a></td>
+                <td><a th:href="@{/finance/factures/{id}(id=${p.facture_id})}" th:text="${p.id_facture}"></a></td><td th:text="${p.fournisseur}"></td>
+                <td th:text="${p.date_paiement}"></td><td th:text="${p.montant_paiement} + ' Ar'"></td><td th:text="${p.mode_paiement}"></td>
+                <td th:text="${p.reference_transaction ?: '—'}"></td><td><span class="badge" th:text="${p.statut}"></span></td>
+                <td><a th:if="${p.preuve_fichier or p.justificatif != null or p.reference_transaction != null}" th:href="@{/finance/paiements/{id}(id=${p.id})}">Consulter</a><span th:if="${!p.preuve_fichier and p.justificatif == null and p.reference_transaction == null}">—</span></td></tr>
+            <tr th:if="${#lists.isEmpty(paiements)}"><td colspan="9" class="empty">Aucun paiement effectué par Finance.</td></tr></tbody></table></div></section>
+    </main>
+</div></div></body></html>

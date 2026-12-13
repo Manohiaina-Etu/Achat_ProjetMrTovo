@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Détail paiement | Finance')}"></head>
+<body><div class="app"><nav th:replace="~{fragments/navigation :: sidebar}"></nav><div>
+    <header th:replace="~{fragments/header :: header}"></header>
+    <main class="main document-view stack"><div class="page-header"><div><p class="eyebrow">Paiement fournisseur</p><h1 th:text="${paiement.id_paiement}"></h1>
+        <p class="muted" th:text="${paiement.fournisseur} + ' · facture ' + ${paiement.id_facture}"></p></div><a class="button" th:href="@{/finance/paiements}">Retour</a></div>
+        <section class="card"><h2 class="card-title">Transaction effectuée</h2><div class="card-body">
+            <p>Facture : <a th:href="@{/finance/factures/{id}(id=${paiement.facture_id})}" th:text="${paiement.id_facture}"></a></p>
+            <p>Fournisseur : <span th:text="${paiement.fournisseur}"></span></p><p>Date réelle : <span th:text="${paiement.date_paiement}"></span></p>
+            <p>Montant : <b th:text="${paiement.montant_paiement} + ' Ar'"></b></p><p>Mode : <span th:text="${paiement.mode_paiement}"></span></p>
+            <p>Référence de transaction : <span th:text="${paiement.reference_transaction ?: '—'}"></span></p>
+            <p>Enregistré par Finance : <span th:text="${paiement.auteur_finance}"></span></p><p>Statut : <b th:text="${paiement.statut}"></b></p>
+            <p>Commentaire : <span th:text="${paiement.commentaire}"></span></p>
+            <p th:if="${paiement.statut == 'COMPTABILISE'}">Comptabilisé par <span th:text="${paiement.comptabilise_par}"></span> le <span th:text="${paiement.comptabilise_le}"></span> · Référence <span th:text="${paiement.reference_comptable}"></span></p>
+            <p th:if="${justificatifDisponible}"><a class="button" th:href="@{/finance/paiements/{id}/justificatif(id=${paiement.id})}">Télécharger la preuve</a></p>
+            <p th:if="${paiement.justificatif}">Référence de preuve : <span th:text="${paiement.justificatif}"></span></p>
+        </div></section>
+    </main>
+</div></div></body></html>

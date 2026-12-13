@@ -4,6 +4,7 @@ import org.springframework.context.annotation.*;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import jakarta.servlet.DispatcherType;
@@ -18,6 +19,7 @@ public class SecurityConfig {
             .requestMatchers("/achats/**").hasRole("SERVICE_ACHAT")
             .requestMatchers("/finance/**").hasRole("FINANCE")
             .requestMatchers("/comptable/**").hasRole("COMPTABLE")
+            .requestMatchers(HttpMethod.POST, "/api/comptabilite/paiements").hasRole("FINANCE")
             .requestMatchers("/api/comptabilite/**").hasRole("COMPTABLE")
             .requestMatchers("/magasin/**").hasRole("MAGASIN")
             .requestMatchers("/direction/**","/departements","/departements/**","/categories-besoin/**","/referentiels/**").hasRole("DIRECTION")

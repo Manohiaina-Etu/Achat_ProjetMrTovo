@@ -22,6 +22,9 @@ public class BonCommandeService {
     @Transactional(readOnly=true)
     public Map<String,Object> preparer(String code) {
         var d=demandes.findByCode(code).orElseThrow(()->new ResourceNotFoundException("Demande introuvable"));
+        if (em.createQuery("select count(b) from BonCommande b where b.demandeId=:d", Long.class)
+                .setParameter("d", d.getId()).getSingleResult() > 0)
+            throw new BusinessRuleException("Un bon de commande existe déjà pour cette demande.");
         var a=approval.consulter(d.getId()).orElseThrow(()->new BusinessRuleException("Choix d'offre accepté par la Direction obligatoire"));
         var o=offres.findById(a.offreId()).orElseThrow(()->new BusinessRuleException("Offre approuvée introuvable"));
         if(!o.getDemandeId().equals(d.getId())) throw new BusinessRuleException("Offre approuvée hors demande");

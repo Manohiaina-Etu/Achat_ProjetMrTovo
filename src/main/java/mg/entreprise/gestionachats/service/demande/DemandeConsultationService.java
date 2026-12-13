@@ -24,4 +24,16 @@ public class DemandeConsultationService {
     }
     public List<Map<String,Object>> lignes(String code) { return q.liste("select * from achats.v_lignes_demande_achat where id_demande=? order by numero_ligne",code); }
     public List<Map<String,Object>> historique(Long id) { return q.liste("select h.*,e.libelle etat,s.libelle statut,u.nom acteur,r.libelle role from achats.historique_demandes h join achats.etats_achat e on e.id=h.etat_id join achats.statuts_demande s on s.id=h.statut_id join achats.utilisateurs u on u.id=h.utilisateur_id join achats.roles r on r.id=h.role_id where h.demande_id=? order by h.date_evenement,h.id",id); }
+    public List<Map<String,Object>> piecesLiees(Long id) {
+        return q.liste("""
+            select 'BC' as type_piece,bc.code as code,bc.id as id from achats.bons_commande bc where bc.demande_id=?
+            union all
+            select 'RECEPTION',br.code,br.id from achats.bons_reception br join achats.bons_commande bc on bc.id=br.bon_commande_id where bc.demande_id=?
+            union all
+            select 'FACTURE',f.code,f.id from achats.factures f join achats.bons_commande bc on bc.id=f.bon_commande_id where bc.demande_id=?
+            union all
+            select 'PAIEMENT',p.code,p.id from achats.paiements p join achats.factures f on f.id=p.facture_id join achats.bons_commande bc on bc.id=f.bon_commande_id where bc.demande_id=?
+            order by type_piece,code
+            """,id,id,id,id);
+    }
 }

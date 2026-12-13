@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Enregistrer un paiement effectué | Finance')}"></head>
+<body><div class="app">
+    <nav th:replace="~{fragments/navigation :: sidebar}"></nav>
+    <div><header th:replace="~{fragments/header :: header}"></header>
+        <main class="main stack">
+            <div class="page-header"><div><p class="eyebrow">Trésorerie</p><h1>Enregistrer un paiement effectué</h1>
+                <p class="muted">Saisissez les détails réels du règlement et joignez sa preuve.</p></div>
+                <a class="button" th:href="@{/finance/validations-comptables}">Retour</a></div>
+            <div class="alert" th:if="${erreur}" th:text="${erreur}"></div>
+            <section class="card">
+                <dl><dt>Facture</dt><dd th:text="${facture.id_facture}"></dd>
+                    <dt>Fournisseur</dt><dd th:text="${facture.fournisseur}"></dd>
+                    <dt>Montant TTC</dt><dd th:text="${facture.montant_initial_ttc} + ' Ar'"></dd>
+                    <dt>Avoirs validés</dt><dd th:text="${facture.total_avoirs} + ' Ar'"></dd>
+                    <dt>Net à payer</dt><dd th:text="${facture.montant_net_a_payer} + ' Ar'"></dd>
+                    <dt>Déjà payé</dt><dd th:text="${facture.total_paye} + ' Ar'"></dd>
+                    <dt>Reste</dt><dd th:text="${facture.reste_a_payer} + ' Ar'"></dd></dl>
+                <form method="post" enctype="multipart/form-data" class="form-grid"
+                      th:action="@{/finance/factures/{id}/paiement(id=${facture.id})}">
+                    <label>Date réelle du paiement<input type="date" name="datePaiement" required></label>
+                    <label>Mode<select name="modePaiement" required><option value="VIREMENT_BANCAIRE">Virement bancaire</option><option value="CHEQUE">Chèque</option><option value="ESPECES">Espèces</option></select></label>
+                    <label>Référence de transaction<input name="referenceTransaction" maxlength="120"></label>
+                    <label>Montant effectué<input type="number" name="montantPaye" min="0.01" step="0.01" th:max="${facture.reste_a_payer}" required></label>
+                    <label>Preuve (PDF, PNG ou JPEG, 1 Mo maximum)<input type="file" name="fichierJustificatif" accept=".pdf,.png,.jpg,.jpeg"></label>
+                    <label>Nom ou référence du justificatif<input name="justificatif" maxlength="500"></label>
+                    <label>Commentaire<textarea name="commentaire" rows="3"></textarea></label>
+                    <div class="form-actions"><a class="button" th:href="@{/finance/validations-comptables}">Annuler</a><button class="button primary">Confirmer le paiement effectué</button></div>
+                </form>
+            </section>
+        </main>
+    </div>
+</div></body></html>

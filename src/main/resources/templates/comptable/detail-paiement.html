@@ -15,6 +15,8 @@
                     <p class="muted" th:text="${paiement.fournisseur} + ' · facture ' + ${paiement.id_facture}"></p>
                 </div><a class="button" th:href="@{/comptable/paiements}">Retour</a>
             </div>
+            <div class="alert success" th:if="${succes}" th:text="${succes}"></div>
+            <div class="alert" th:if="${erreur}" th:text="${erreur}"></div>
             <section class="card">
                 <h2 class="card-title">Informations</h2>
                 <div class="card-body">
@@ -24,6 +26,8 @@
                             th:text="${paiement.reference_transaction}"></span></p>
                     <p><b>Montant :</b> <span th:text="${paiement.montant_paiement} + ' Ar'"></span> · <b>Statut :</b>
                         <span class="badge" th:text="${paiement.statut}"></span></p>
+                    <p><b>Exécuté par <span th:text="${paiement.role_auteur}"></span> :</b> <span th:text="${paiement.auteur_finance}"></span></p>
+                    <p th:if="${paiement.reference_comptable}"><b>Référence comptable :</b> <span th:text="${paiement.reference_comptable}"></span></p>
                     <p><b>Justificatif :</b> <span th:text="${paiement.justificatif}"></span></p>
                     <p><b>Commentaire :</b> <span th:text="${paiement.commentaire}"></span></p>
                 </div>
@@ -38,7 +42,15 @@
                     <p>Reste après paiement : <b th:text="${paiement.reste_apres_paiement} + ' Ar'"></b></p>
                 </div>
             </section>
-        <p th:if="${justificatifDisponible}"><a class="btn s" th:href="@{/comptable/paiements/{id}/justificatif(id=${paiement.id})}">Télécharger le justificatif</a></p></main>
+        <p th:if="${justificatifDisponible}"><a class="btn s" th:href="@{/comptable/paiements/{id}/justificatif(id=${paiement.id})}">Télécharger le justificatif</a></p>
+        <section class="card" th:if="${paiement.statut == 'EFFECTUE'}"><h2>Comptabiliser le règlement</h2>
+            <p>Vérifiez la preuve du paiement effectué par Finance, puis saisissez la référence d’écriture comptable.</p>
+            <form method="post" th:action="@{/comptable/paiements/{id}/comptabiliser(id=${paiement.id})}" class="form-grid">
+                <label>Référence comptable<input name="referenceComptable" maxlength="120" required></label>
+                <label>Commentaire<textarea name="commentaire" rows="3"></textarea></label>
+                <div class="form-actions"><button class="button primary">Comptabiliser le paiement</button></div>
+            </form>
+        </section></main>
     </div>
 </div>
 </body>

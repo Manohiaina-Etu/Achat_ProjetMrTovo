@@ -85,7 +85,10 @@ public class DemandeController {
         model.addAttribute("demande", demande);
         model.addAttribute("lignes", query.lignes(code));
         model.addAttribute("historique", query.historique((Long) demande.get("id")));
+        model.addAttribute("piecesLiees", query.piecesLiees((Long) demande.get("id")));
         model.addAttribute("achat", false);
+        model.addAttribute("retour", utilisateurs.courant(principal.getName()).getRole().getCode().equals("DIRECTION")
+                ? "/direction/demandes" : "/demandes");
         return "demande/detail";
     }
 }

@@ -16,7 +16,9 @@
     <div sec:authorize="hasRole('FINANCE')">
         <a th:href="@{/finance/validation-demandes}">Validation des demandes</a>
         <a th:href="@{/finance/validation-offres}">Comparaison des offres</a>
-        <a th:href="@{/finance/validations-comptables}">Avoirs et paiements à valider</a>
+        <a th:href="@{/finance/validations-comptables}">Factures et avoirs</a>
+        <a th:href="@{/finance/factures}">Suivi des factures</a>
+        <a th:href="@{/finance/paiements}">Paiements effectués</a>
     </div>
     <div sec:authorize="hasRole('COMPTABLE')">
         <a th:href="@{/comptable/validation-demandes}">Validation des demandes</a>

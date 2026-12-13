@@ -132,7 +132,15 @@ public class MagasinWorkflowService implements BonReceptionService, BonRetourSer
         return jdbc.queryForList("""
           SELECT v.id,v.id_bon_reception,v.id_bon_commande,v.fournisseur,v.date_reception
           FROM achats.v_bons_reception v JOIN achats.bons_reception br ON br.id=v.id
-          JOIN achats.utilisateurs u ON u.id=br.cree_par_id WHERE u.departement_id=? ORDER BY v.date_reception DESC
+          JOIN achats.utilisateurs u ON u.id=br.cree_par_id
+          WHERE u.departement_id=? AND EXISTS (
+            SELECT 1 FROM achats.bons_reception_lignes brl
+            WHERE brl.bon_reception_id=br.id AND brl.quantite_acceptee > COALESCE((
+              SELECT sum(rl.quantite_a_retourner) FROM achats.bons_retour_lignes rl
+              JOIN achats.bons_retour retour ON retour.id=rl.bon_retour_id
+              WHERE rl.bon_reception_ligne_id=brl.id AND retour.statut<>'ANNULE'
+            ),0)
+          ) ORDER BY v.date_reception DESC
           """,user.getDepartementId());
     }
     @Transactional(readOnly = true)
@@ -151,6 +159,18 @@ public class MagasinWorkflowService implements BonReceptionService, BonRetourSer
     @Transactional(readOnly = true)
     public List<Map<String,Object>> lignesRetour(String code) {
         return jdbc.queryForList("SELECT * FROM achats.v_bons_retour_lignes WHERE id_bon_retour=? ORDER BY produit",code);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String,Object>> historiqueRetour(String code) {
+        return jdbc.queryForList("""
+            SELECT h.date_evenement,h.statut_avant,h.statut_apres,h.commentaire,u.nom AS acteur,r.libelle AS role
+              FROM achats.historique_bons_retour h
+              JOIN achats.bons_retour br ON br.id=h.bon_retour_id
+              JOIN achats.utilisateurs u ON u.id=h.acteur_id
+              JOIN achats.roles r ON r.id=u.role_id
+             WHERE br.code=? ORDER BY h.date_evenement,h.id
+            """, code);
     }
 
     @Transactional
@@ -258,7 +278,12 @@ public class MagasinWorkflowService implements BonReceptionService, BonRetourSer
             INSERT INTO achats.bons_retour(code,bon_reception_id,date_retour_prevue,motif,commentaire,cree_par_id)
             VALUES (?,?,?,?,?,?) RETURNING id
             """, Long.class, code, form.bonReceptionId(), form.dateRetourPrevue(), motif, clean(form.commentaire()), user.getId());
+        jdbc.update("INSERT INTO achats.historique_bons_retour(bon_retour_id,statut_avant,statut_apres,acteur_id,commentaire) VALUES (?,NULL,'EN_ATTENTE',?,?)",
+                retourId, user.getId(), clean(form.commentaire()));
+        java.util.Set<Long> lignesDejaTraitees = new java.util.HashSet<>();
         for (var ligne : form.lignes()) {
+            if (!lignesDejaTraitees.add(ligne.bonReceptionLigneId()))
+                throw new BusinessRuleException("Une ligne de réception ne peut apparaître qu’une fois dans le bon de retour.");
             var rec = jdbc.queryForMap("SELECT id,quantite_acceptee FROM achats.bons_reception_lignes WHERE id=? AND bon_reception_id=? FOR UPDATE", ligne.bonReceptionLigneId(), form.bonReceptionId());
             BigDecimal reserve = jdbc.queryForObject("""
                 SELECT COALESCE(sum(rl.quantite_a_retourner),0) FROM achats.bons_retour_lignes rl
@@ -284,10 +309,11 @@ public class MagasinWorkflowService implements BonReceptionService, BonRetourSer
         jdbc.queryForObject("SELECT id FROM achats.bons_commande WHERE id=(SELECT bon_commande_id FROM achats.bons_reception WHERE id=?) FOR UPDATE", Long.class, retour.getBonReceptionId());
         retour.setStatut(jdbc.queryForObject("SELECT statut FROM achats.bons_retour WHERE id=? FOR UPDATE",String.class,retour.getId()));
         String cible=switch(action){case "valider" -> "VALIDE";case "effectuer" -> "EFFECTUE";case "annuler" -> "ANNULE";default -> throw new BusinessRuleException("Action de retour inconnue.");};
-        if ("EFFECTUE".equals(retour.getStatut()) || "ANNULE".equals(retour.getStatut())) throw new BusinessRuleException("Ce bon de retour est déjà terminé.");
-        if ("VALIDE".equals(cible) && !"EN_ATTENTE".equals(retour.getStatut())) throw new BusinessRuleException("Seul un retour en attente peut être validé.");
-        if ("EFFECTUE".equals(cible) && !"VALIDE".equals(retour.getStatut())) throw new BusinessRuleException("Le retour doit être validé avant son exécution.");
-        if ("ANNULE".equals(cible) && "EFFECTUE".equals(retour.getStatut())) throw new BusinessRuleException("Un retour effectué ne peut pas être annulé.");
+        String statutAvant = retour.getStatut();
+        if ("EFFECTUE".equals(statutAvant) || "ANNULE".equals(statutAvant)) throw new BusinessRuleException("Ce bon de retour est déjà terminé.");
+        if ("VALIDE".equals(cible) && !"EN_ATTENTE".equals(statutAvant)) throw new BusinessRuleException("Seul un retour en attente peut être validé.");
+        if ("EFFECTUE".equals(cible) && !"VALIDE".equals(statutAvant)) throw new BusinessRuleException("Le retour doit être validé avant son exécution.");
+        if ("ANNULE".equals(cible) && "EFFECTUE".equals(statutAvant)) throw new BusinessRuleException("Un retour effectué ne peut pas être annulé.");
         Long magasinId=magasinPour(user.getDepartementId());
         if ("EFFECTUE".equals(cible)) {
             Long magasinReception=magasinReception(retour.getBonReceptionId());
@@ -305,6 +331,8 @@ public class MagasinWorkflowService implements BonReceptionService, BonRetourSer
             }
         }
         retour.setStatut(cible); retours.save(retour);
+        jdbc.update("INSERT INTO achats.historique_bons_retour(bon_retour_id,statut_avant,statut_apres,acteur_id,commentaire) VALUES (?,?,?,?,?)",
+                retour.getId(), statutAvant, cible, user.getId(), "Transition " + statutAvant + " → " + cible);
         Long demandeId=jdbc.queryForObject("SELECT bc.demande_id FROM achats.bons_commande bc JOIN achats.bons_reception br ON br.bon_commande_id=bc.id WHERE br.id=?",Long.class,retour.getBonReceptionId());
         notificationRole("SERVICE_ACHAT", "Bon de retour " + code + " : " + cible + ".", demandeId, retour.getBonReceptionId());
         notificationRole("COMPTABLE", "Bon de retour " + code + " : " + cible + ".", demandeId, retour.getBonReceptionId());

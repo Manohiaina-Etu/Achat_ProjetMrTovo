@@ -32,8 +32,7 @@ public final class EcranRoutes {
             "factures", "/comptable/factures",
             "ajouter-facture", "/comptable/factures/nouvelle",
             "ajouter-avoir", "/comptable/avoirs/nouveau",
-            "paiements", "/comptable/paiements",
-            "ajouter-paiement", "/comptable/paiements/nouveau"
+            "paiements", "/comptable/paiements"
         )),
         Map.entry("MAGASIN", Map.of(
             "bons-reception", "/magasin/bons-reception",

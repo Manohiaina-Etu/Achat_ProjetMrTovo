@@ -12,8 +12,8 @@
                 <div>
                     <p class="eyebrow">Trésorerie</p>
                     <h1>Paiements fournisseurs</h1>
-                    <p class="muted">Les paiements nouvellement saisis restent en attente jusqu’à validation.</p>
-                </div><a class="button primary" th:href="@{/comptable/paiements/nouveau}">Nouveau paiement</a>
+                    <p class="muted">Les paiements effectués par Finance attendent ici la vérification et la comptabilisation.</p>
+                </div>
             </div>
             <div class="alert success" th:if="${succes}" th:text="${succes}"></div>
             <div class="alert" th:if="${erreur}" th:text="${erreur}"></div>
@@ -29,22 +29,21 @@
                                 <th>Mode</th>
                                 <th>Montant</th>
                                 <th>Statut</th>
-                                <th>Décision Finance</th>
+                                <th>Référence comptable</th>
                                 <th></th>
                             </tr>
                         </thead>
                         <tbody>
                             <tr th:each="p : ${paiements}">
-                                <td th:text="${p.id_paiement}"></td>
+                                <td><a th:href="@{/comptable/paiements/{id}(id=${p.id})}" th:text="${p.id_paiement}"></a></td>
                                 <td><a th:href="@{/comptable/factures/{id}(id=${p.facture_id})}" th:text="${p.id_facture}"></a></td>
                                 <td th:text="${p.fournisseur}"></td>
                                 <td th:text="${p.date_paiement}"></td>
                                 <td th:text="${p.mode_paiement}"></td>
                                 <td th:text="${p.montant_paiement} + ' Ar'"></td>
                                 <td><span class="badge" th:text="${p.statut}"></span></td>
-                                <td th:text="${p.commentaire_validation}"></td>
-                                <td><a class="button small"
-                                        th:href="@{/comptable/paiements/{id}(id=${p.id})}">Détail</a></td>
+                                <td th:text="${p.reference_comptable ?: '—'}"></td>
+                                <td><a class="button small" th:href="@{/comptable/paiements/{id}(id=${p.id})}">Détail</a></td>
                             </tr>
                             <tr th:if="${#lists.isEmpty(paiements)}">
                                 <td colspan="9" class="empty">Aucun paiement enregistré.</td>

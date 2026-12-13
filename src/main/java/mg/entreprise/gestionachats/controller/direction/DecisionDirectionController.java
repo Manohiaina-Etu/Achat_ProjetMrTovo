@@ -26,6 +26,7 @@ public class DecisionDirectionController {
         String code = (String) offre.get("id_demande");
         var offres = validations.offres(code);
         model.addAttribute("offre", offre);
+        model.addAttribute("offreSelectionneeId", offre.get("offre_id"));
         model.addAttribute("lignes", service.lignesOffre(choixId));
         model.addAttribute("offres", offres);
         model.addAttribute("comparaison", validations.comparaison(code, offres));

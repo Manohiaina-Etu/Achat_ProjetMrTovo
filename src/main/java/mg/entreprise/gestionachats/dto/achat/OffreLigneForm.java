@@ -8,7 +8,7 @@ import java.util.*;
 public class OffreLigneForm {
     @NotNull
     private Long demandeLigneId;
-    @NotNull @DecimalMin("0") @Digits(integer=14,fraction=2)
+    @NotNull @DecimalMin("0.01") @Digits(integer=14,fraction=2)
     private BigDecimal prixUnitaireHt;
     @NotNull @DecimalMin("0") @DecimalMax("100") @Digits(integer=3,fraction=2)
     private BigDecimal tauxTva;

@@ -1,1 +1,25 @@
-<!DOCTYPE html><html lang="fr" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments/head :: head('Décision Direction')}"></head><body><div class="app"><nav th:replace="~{fragments/navigation :: sidebar}"></nav><div><header th:replace="~{fragments/header :: header}"></header><main class="main"><h2>Décision de la Direction</h2><section class="card"><dl><dt>Demande</dt><dd th:text="${offre['id_demande']}"></dd><dt>Demandeur</dt><dd th:text="${offre['demandeur']}"></dd><dt>Département</dt><dd th:text="${offre['departement']}"></dd><dt>Date de demande</dt><dd th:text="${offre.date_demande}"></dd><dt>Date souhaitée</dt><dd th:text="${offre.date_souhaitee}"></dd><dt>Justification</dt><dd th:text="${offre['justification']}"></dd><dt>Fournisseur</dt><dd th:text="${offre['fournisseur']}"></dd><dt>Montant TTC</dt><dd th:text="${offre['montant_ttc']}"></dd><dt>Délai livraison</dt><dd th:text="${offre['delai_livraison_jours']+' jours'}"></dd><dt>Délai paiement</dt><dd th:text="${offre['delai_paiement_jours']+' jours'}"></dd><dt>Conditions</dt><dd th:text="${offre['condition_vente']}"></dd><dt>Commentaire du choix</dt><dd th:text="${offre['commentaire_choix']}"></dd></dl></section><section class="card"><h3>Articles de l’offre</h3><div class="tw"><table><thead><tr><th>Article</th><th>Désignation</th><th>Quantité</th><th>PU HT</th><th>TVA</th><th>TTC</th></tr></thead><tbody><tr th:each="l : ${lignes}"><td th:text="${l['article']}"></td><td th:text="${l['designation']}"></td><td th:text="${l['quantite']}"></td><td th:text="${l['prix_unitaire_ht']}"></td><td th:text="${l['taux_tva']+' %'}"></td><td th:text="${l['montant_ttc']}"></td></tr></tbody></table></div></section><section class="card" th:unless="${#lists.isEmpty(offres)}"><div th:replace="~{fragments/comparaison-offres :: tableau}"></div></section><form method="post" th:action="@{/direction/validation-offres/{id}(id=${offre['choix_offre_id']})}" th:object="${form}" class="card"><input type="hidden" th:field="*{choixOffreId}"/><label>Décision<select th:field="*{decision}"><option value="ACCEPTER">Accepter</option><option value="REFUSER">Refuser</option></select></label><label>Commentaire<textarea th:field="*{commentaire}" rows="3"></textarea></label><div class="bar"><button class="btn ok">Enregistrer la décision</button><a class="btn s" th:href="@{/direction/validation-offres}">Retour</a></div></form></main></div></div></body></html>
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Décision Direction')}"></head>
+<body><div class="app"><nav th:replace="~{fragments/navigation :: sidebar}"></nav><div>
+    <header th:replace="~{fragments/header :: header}"></header>
+    <main class="main stack"><h1>Décision de la Direction</h1>
+        <section class="card"><h2 class="card-title">Choix transmis</h2><dl>
+            <dt>Demande</dt><dd th:text="${offre.id_demande}"></dd><dt>Demandeur</dt><dd th:text="${offre.demandeur}"></dd>
+            <dt>Département</dt><dd th:text="${offre.departement}"></dd><dt>Circuit ayant validé le montant</dt><dd th:text="${offre.role_attendu}"></dd>
+            <dt>Date de demande</dt><dd th:text="${offre.date_demande}"></dd><dt>Date souhaitée</dt><dd th:text="${offre.date_souhaitee}"></dd>
+            <dt>Justification</dt><dd th:text="${offre.justification}"></dd><dt>Fournisseur choisi</dt><dd th:text="${offre.fournisseur}"></dd>
+            <dt>Montant TTC</dt><dd th:text="${offre.montant_ttc} + ' Ar'"></dd><dt>Délai livraison</dt><dd th:text="${offre.delai_livraison_jours} + ' jours'"></dd>
+            <dt>Délai paiement</dt><dd th:text="${offre.delai_paiement_jours} + ' jours'"></dd><dt>Conditions</dt><dd th:text="${offre.condition_vente}"></dd>
+            <dt>Commentaire du choix</dt><dd th:text="${offre.commentaire_choix}"></dd>
+        </dl></section>
+        <section class="card"><h2 class="card-title">Offre retenue</h2><div class="table-wrap"><table><thead><tr><th>Article</th><th>Désignation</th><th>Quantité</th><th>PU HT</th><th>TVA</th><th>TTC</th></tr></thead>
+            <tbody><tr th:each="l : ${lignes}"><td th:text="${l.article}"></td><td th:text="${l.designation}"></td><td th:text="${l.quantite}"></td><td th:text="${l.prix_unitaire_ht}"></td><td th:text="${l.taux_tva} + ' %'"></td><td th:text="${l.montant_ttc} + ' Ar'"></td></tr></tbody></table></div></section>
+        <section class="card" th:if="${!#lists.isEmpty(offres)}"><h2 class="card-title">Comparaison fournisseur</h2><div th:replace="~{fragments/comparaison-offres :: tableau}"></div></section>
+        <form method="post" th:action="@{/direction/validation-offres/{id}(id=${offre.choix_offre_id})}" th:object="${form}" class="card form-grid">
+            <input type="hidden" th:field="*{choixOffreId}"><label>Décision<select th:field="*{decision}"><option value="ACCEPTER">Accepter</option><option value="REFUSER">Refuser</option></select></label>
+            <label>Commentaire<textarea th:field="*{commentaire}" rows="3"></textarea></label>
+            <div class="form-actions"><button class="button primary">Enregistrer la décision</button><a class="button" th:href="@{/direction/validation-offres}">Retour</a></div>
+        </form>
+    </main>
+</div></div></body></html>

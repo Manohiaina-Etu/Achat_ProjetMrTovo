@@ -4,7 +4,7 @@
         <caption>Comparaison par produit et par fournisseur</caption>
         <thead><tr>
             <th scope="col">Produit</th>
-            <th scope="col" th:each="offre : ${offres}" th:text="${offre.fournisseur}"></th>
+            <th scope="col" th:each="offre : ${offres}" th:classappend="${offre.offre_id == offreSelectionneeId} ? 'selected' : ''" th:text="${offre.fournisseur}"></th>
         </tr></thead>
         <tbody>
         <tr th:each="produit : ${comparaison}">
@@ -12,19 +12,19 @@
                 <small th:text="${produit.quantite}"></small><br>
                 <small th:text="${produit.designation}"></small>
             </th>
-            <td th:each="tarif : ${produit.tarifs}" class="numeric">
+            <td th:each="tarif,stat : ${produit.tarifs}" class="numeric" th:classappend="${offres[stat.index].offre_id == offreSelectionneeId} ? 'selected' : ''">
                 <span th:if="${tarif != null}" th:text="|${tarif.prix} Ar · TVA ${tarif.tva} %|"></span>
                 <span th:unless="${tarif != null}">Non proposé</span>
             </td>
         </tr>
         </tbody>
         <tfoot>
-        <tr><th scope="row">Total HT</th><td class="numeric" th:each="o : ${offres}" th:text="|${o.total_ht} Ar|"></td></tr>
-        <tr><th scope="row">TVA</th><td class="numeric" th:each="o : ${offres}" th:text="|${o.total_tva} Ar|"></td></tr>
-        <tr><th scope="row">Total TTC</th><td class="numeric" th:each="o : ${offres}" th:text="|${o.total_ttc} Ar|"></td></tr>
-        <tr><th scope="row">Livraison</th><td th:each="o : ${offres}" th:text="|${o.delai_livraison_jours} jours|"></td></tr>
-        <tr><th scope="row">Paiement</th><td th:each="o : ${offres}" th:text="|${o.delai_paiement_jours} jours|"></td></tr>
-        <tr><th scope="row">Conditions</th><td th:each="o : ${offres}" th:text="${o.condition_vente}"></td></tr>
+        <tr><th scope="row">Total HT</th><td class="numeric" th:each="o : ${offres}" th:classappend="${o.offre_id == offreSelectionneeId} ? 'selected' : ''" th:text="|${o.total_ht} Ar|"></td></tr>
+        <tr><th scope="row">TVA</th><td class="numeric" th:each="o : ${offres}" th:classappend="${o.offre_id == offreSelectionneeId} ? 'selected' : ''" th:text="|${o.total_tva} Ar|"></td></tr>
+        <tr><th scope="row">Total TTC</th><td class="numeric" th:each="o : ${offres}" th:classappend="${o.offre_id == offreSelectionneeId} ? 'selected' : ''" th:text="|${o.total_ttc} Ar|"></td></tr>
+        <tr><th scope="row">Livraison</th><td th:each="o : ${offres}" th:classappend="${o.offre_id == offreSelectionneeId} ? 'selected' : ''" th:text="|${o.delai_livraison_jours} jours|"></td></tr>
+        <tr><th scope="row">Paiement</th><td th:each="o : ${offres}" th:classappend="${o.offre_id == offreSelectionneeId} ? 'selected' : ''" th:text="|${o.delai_paiement_jours} jours|"></td></tr>
+        <tr><th scope="row">Conditions</th><td th:each="o : ${offres}" th:classappend="${o.offre_id == offreSelectionneeId} ? 'selected' : ''" th:text="${o.condition_vente}"></td></tr>
         </tfoot>
     </table>
 </div>

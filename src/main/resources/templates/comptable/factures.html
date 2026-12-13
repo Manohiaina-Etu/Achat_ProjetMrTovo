@@ -12,7 +12,7 @@
                 <div>
                     <p class="eyebrow">Fournisseurs</p>
                     <h1>Factures et avoirs</h1>
-                    <p class="muted">Soldes calculés depuis les lignes, avoirs validés et paiements validés.</p>
+                    <p class="muted">Soldes calculés depuis les lignes, avoirs validés et paiements effectués.</p>
                 </div><a class="button primary" th:href="@{/comptable/factures/nouvelle}">Nouvelle facture</a>
             </div>
             <div class="alert success" th:if="${succes}" th:text="${succes}"></div>
@@ -31,7 +31,9 @@
                                 <th>Payé</th>
                                 <th>Trop-perçu</th>
                                 <th>Reste à payer</th>
-                                <th>Statut</th>
+                                <th>Avoir</th>
+                                <th>État facture</th>
+                                <th>Situation paiement</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -46,11 +48,13 @@
                                 <td th:text="${f.total_paye} + ' Ar'"></td>
                                 <td th:text="${f.montant_trop_paye} + ' Ar'"></td>
                                 <td th:text="${f.reste_a_payer} + ' Ar'"></td>
+                                <td><a class="button small" th:href="@{/comptable/avoirs/nouveau(factureId=${f.id})}">Ajouter un avoir</a></td>
+                                <td><span class="badge" th:text="${f.statut}"></span></td>
                                 <td><span class="badge" th:classappend="${f.montant_trop_paye > 0} ? ' overpaid' : ''"
                                           th:text="${f.statut_paiement}"></span></td>
                             </tr>
                             <tr th:if="${#lists.isEmpty(factures)}">
-                                <td colspan="10" class="empty">Aucune facture enregistrée.</td>
+                                <td colspan="12" class="empty">Aucune facture enregistrée.</td>
                             </tr>
                         </tbody>
                     </table>
@@ -63,7 +67,7 @@
                 </table></div>
             </section>
             <div class="toolbar"><a class="button" th:href="@{/comptable/avoirs/nouveau}">Saisir un avoir</a><a
-                    class="button" th:href="@{/comptable/paiements/nouveau}">Saisir un paiement</a></div>
+                    class="button" th:href="@{/comptable/paiements}">Consulter les paiements effectués</a></div>
         </main>
     </div>
 </div>

@@ -23,7 +23,7 @@ public class Paiement {
     @Column(name = "montant_paye", nullable = false, precision = 16, scale = 2)
     private BigDecimal montantPaye;
     @Column(nullable = false, length = 20)
-    private String statut = "EN_ATTENTE";
+    private String statut = "EN_PREPARATION";
     private String justificatif;
     @Column(nullable = false)
     private String commentaire = "";
