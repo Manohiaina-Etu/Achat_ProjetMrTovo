@@ -27,18 +27,25 @@
                 </form>
             </section>
             <section class="card" th:if="${factureId != null}">
-                <form method="post" th:action="@{/comptable/avoirs}"><input type="hidden" name="factureId"
+                <dl class="form-summary"><dt>Fournisseur</dt><dd th:text="${facture.fournisseur}"></dd>
+                    <dt>Facture initiale</dt><dd th:text="|${facture.montant_initial_ttc} Ar|"></dd>
+                    <dt>Avoirs validés</dt><dd th:text="|${facture.total_avoirs} Ar|"></dd></dl>
+                <form class="form-grid" method="get" th:action="@{/comptable/avoirs/nouveau}">
+                    <input type="hidden" name="factureId" th:value="${factureId}">
+                    <label>Bon de retour (facultatif)<select name="bonRetourId">
+                                <option value="">Aucun</option>
+                                <option th:each="r : ${retours}" th:value="${r.id}" th:selected="${r.id == bonRetourId}"
+                                    th:text="${r.code + ' · ' + r.reception}"></option>
+                            </select></label><button type="submit" class="btn s">Afficher les produits</button>
+                </form>
+                <form method="post" th:action="@{/comptable/avoirs}"><input th:if="${bonRetourId != null}" type="hidden" name="bonRetourId" th:value="${bonRetourId}"><input type="hidden" name="factureId"
                         th:value="${factureId}">
                     <div class="form-grid"><label>Date de l’avoir<input type="date" name="dateAvoir"
                                 required></label><label>Motif<input name="motif" required
-                                maxlength="500"></label><label>Bon de retour (facultatif)<select name="bonRetourId">
-                                <option value="">Aucun</option>
-                                <option th:each="r : ${retours}" th:value="${r.id}"
-                                    th:text="${r.code + ' · ' + r.reception}"></option>
-                            </select></label><label>Commentaire<textarea name="commentaire" rows="2"></textarea></label>
+                                maxlength="500"></label><label>Commentaire<textarea name="commentaire" rows="2"></textarea></label>
                     </div>
                     <h2 class="card-title">Quantités à créditer (laisser vide pour ignorer)</h2>
-                    <div class="table-wrap">
+                    <div class="table-wrap" data-line-preview>
                         <table>
                             <thead>
                                 <tr>
@@ -49,10 +56,11 @@
                                     <th>Quantité à créditer</th>
                                     <th>PU HT</th>
                                     <th>TVA</th>
+                                    <th>Montant HT</th><th>Montant TVA</th><th>Montant TTC</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr th:each="l : ${lignes}">
+                                <tr th:each="l : ${lignes}" th:attr="data-prix=${l.prix_unitaire_ht},data-tva=${l.taux_tva}">
                                     <td th:text="${l.article}"></td>
                                     <td th:text="${l.quantite}"></td>
                                     <td th:text="${l.quantite_creditee}"></td>
@@ -62,11 +70,20 @@
                                             th:max="${l.quantite_restante}"></td>
                                     <td th:text="${l.prix_unitaire_ht}"></td>
                                     <td th:text="${l.taux_tva} + ' %'"></td>
+                                    <td class="numeric" data-ligne-total="ht"></td>
+                                    <td class="numeric" data-ligne-total="tva"></td>
+                                    <td class="numeric" data-ligne-total="ttc"></td>
                                 </tr>
                             </tbody>
                         </table>
                     </div>
-                    <div class="card-body"><button class="button primary">Enregistrer l’avoir</button></div>
+                    <dl class="form-summary" th:attr="data-net-avoir=${facture.montant_net_a_payer}">
+                        <dt>Total HT</dt><dd data-total="ht"></dd>
+                        <dt>Total TVA</dt><dd data-total="tva"></dd>
+                        <dt>Total TTC</dt><dd data-total="ttc"></dd>
+                        <dt>Nouveau montant net après validation</dt><dd data-total="net"></dd>
+                    </dl>
+                    <div class="card-body"><button class="button primary" th:disabled="${#lists.isEmpty(lignes)}">Enregistrer l’avoir</button> <a class="button" th:href="@{/comptable/factures}">Annuler</a></div>
                 </form>
             </section>
         </main>

@@ -105,6 +105,31 @@ public class ValidationAchatsService {
             """, code);
     }
 
+    public record Tarif(BigDecimal prix, BigDecimal tva) {}
+    public record ProduitCompare(String article, String designation, BigDecimal quantite, List<Tarif> tarifs) {}
+
+    @Transactional(readOnly = true)
+    public List<ProduitCompare> comparaison(String code, List<Map<String, Object>> offres) {
+        var prixParLigne = new java.util.HashMap<Long, Map<Long, Tarif>>();
+        for (var tarif : jdbc.queryForList("""
+                select l.demande_ligne_id, l.offre_id, l.prix_unitaire_ht, l.taux_tva
+                from achats.offres_fournisseur_lignes l
+                join achats.offres_fournisseur o on o.id=l.offre_id
+                join achats.demandes_achat d on d.id=o.demande_id
+                where d.code=?
+                """, code)) {
+            prixParLigne.computeIfAbsent((Long) tarif.get("demande_ligne_id"), id -> new java.util.HashMap<>())
+                    .put((Long) tarif.get("offre_id"), new Tarif(
+                            (BigDecimal) tarif.get("prix_unitaire_ht"), (BigDecimal) tarif.get("taux_tva")));
+        }
+        return lignesDemande(code).stream().map(ligne -> {
+            var tarifs = prixParLigne.getOrDefault((Long) ligne.get("id"), Map.of());
+            return new ProduitCompare((String) ligne.get("article"), (String) ligne.get("designation"),
+                    (BigDecimal) ligne.get("quantite"), offres.stream()
+                            .map(offre -> tarifs.get((Long) offre.get("offre_id"))).toList());
+        }).toList();
+    }
+
     @Transactional(readOnly = true)
     public List<Map<String, Object>> offres(String code) {
         return jdbc.queryForList("select * from achats.v_offres_fournisseur_totaux where id_demande=? order by total_ttc, fournisseur", code);

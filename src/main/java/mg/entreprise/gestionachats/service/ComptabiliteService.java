@@ -50,7 +50,7 @@ public class ComptabiliteService {
     @Transactional(readOnly = true)
     public List<Map<String, Object>> paiements() {
         return jdbc.queryForList("""
-            select v.*, p.valide_par_id, p.date_decision, p.commentaire_validation
+            select v.*, p.facture_id, p.valide_par_id, p.date_decision, p.commentaire_validation
               from achats.v_paiements_details v join achats.paiements p on p.id=v.id
              order by v.date_paiement desc, v.id desc
             """);
@@ -81,7 +81,8 @@ public class ComptabiliteService {
         return jdbc.queryForList("""
             select p.id, p.code, f.code as facture, fo.nom as fournisseur, p.date_paiement,
                    p.mode_paiement, p.reference_transaction, p.montant_paye, p.justificatif,
-                   p.commentaire, u.nom as cree_par
+                   p.commentaire, u.nom as cree_par,
+                   exists(select 1 from achats.justificatifs_paiement j where j.paiement_id=p.id) as fichier_disponible
               from achats.paiements p join achats.factures f on f.id=p.facture_id
               join achats.fournisseurs fo on fo.id=f.fournisseur_id
               join achats.utilisateurs u on u.id=p.cree_par_id
@@ -160,7 +161,7 @@ public class ComptabiliteService {
 
     @Transactional(readOnly = true)
     public Map<String, Object> paiement(Long id) {
-        return jdbc.queryForMap("select * from achats.v_paiements_details where id=?", id);
+        return jdbc.queryForMap("select v.*, p.facture_id from achats.v_paiements_details v join achats.paiements p on p.id=v.id where v.id=?", id);
     }
 
     @Transactional(readOnly = true)
@@ -210,6 +211,31 @@ public class ComptabiliteService {
                          where fl.facture_id=? order by fl.id
                         """,
                 factureId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> lignesPourAvoir(Long factureId, Long bonRetourId) {
+        var lignes = lignesFacture(factureId);
+        if (bonRetourId == null) return lignes;
+        var quantites = jdbc.queryForList("""
+            select fl.id, greatest(rl.quantite_a_retourner - coalesce(sum(al.quantite)
+                  filter (where av.statut in ('EN_ATTENTE','VALIDE')),0),0) as reste
+            from achats.bons_retour_lignes rl
+            join achats.bons_retour br on br.id=rl.bon_retour_id and br.statut in ('VALIDE','EFFECTUE')
+            join achats.facture_lignes fl on fl.bon_reception_ligne_id=rl.bon_reception_ligne_id
+            left join achats.avoirs av on av.bon_retour_id=br.id
+            left join achats.avoir_lignes al on al.avoir_id=av.id and al.facture_ligne_id=fl.id
+            where fl.facture_id=? and br.id=?
+            group by fl.id, rl.quantite_a_retourner
+            """, factureId, bonRetourId);
+        var plafonds = new java.util.HashMap<Long, BigDecimal>();
+        for (var ligne : quantites) plafonds.put((Long) ligne.get("id"), (BigDecimal) ligne.get("reste"));
+        return lignes.stream().filter(l -> plafonds.containsKey(l.get("id"))).map(l -> {
+            var resultat = new java.util.LinkedHashMap<>(l);
+            BigDecimal reste = (BigDecimal) l.get("quantite_restante");
+            resultat.put("quantite_restante", reste.min(plafonds.get(l.get("id"))));
+            return (Map<String, Object>) resultat;
+        }).toList();
     }
 
     @Transactional(readOnly = true)
@@ -344,7 +370,57 @@ public class ComptabiliteService {
                     "insert into achats.avoir_lignes(avoir_id,facture_ligne_id,quantite,prix_unitaire_ht,taux_tva) values(?,?,?,?,?)",
                     avoirId, lineId, q, line.get("prix_unitaire_ht"), line.get("taux_tva"));
         }
+        jdbc.update("""
+            insert into achats.notifications(destinataire_role_id,message)
+            select id, ? from achats.roles where code='COMPTABLE'
+            """, "Avoir " + code + " enregistré et en attente de validation.");
         return code;
+    }
+
+    @Transactional
+    public Paiement enregistrerPaiementAvecJustificatif(Long factureId, LocalDate date,
+            String mode, String reference, BigDecimal montant, String justificatif,
+            String commentaire, Long utilisateurId, org.springframework.web.multipart.MultipartFile fichier) {
+        if (fichier == null || fichier.isEmpty()) {
+            return enregistrerPaiement(factureId, date, mode, reference, montant, justificatif, commentaire, utilisateurId);
+        }
+        if (fichier.getSize() > 1048576) {
+            throw new IllegalArgumentException("Le justificatif ne doit pas dépasser 1 Mo.");
+        }
+        byte[] contenu;
+        try {
+            contenu = fichier.getBytes();
+        } catch (java.io.IOException e) {
+            throw new IllegalArgumentException("Le justificatif n’a pas pu être lu.", e);
+        }
+        String signature = java.util.HexFormat.of().formatHex(contenu, 0, Math.min(8, contenu.length));
+        String extension;
+        if (signature.startsWith("255044462d")) extension = ".pdf";
+        else if (signature.startsWith("89504e470d0a1a0a")) extension = ".png";
+        else if (signature.startsWith("ffd8ff")) extension = ".jpg";
+        else throw new IllegalArgumentException("Choisissez un justificatif PDF, PNG ou JPEG.");
+
+        String nom = "justificatif" + extension;
+        Paiement paiement = enregistrerPaiement(factureId, date, mode, reference, montant, nom, commentaire, utilisateurId);
+        paiements.flush();
+        jdbc.update("insert into achats.justificatifs_paiement(paiement_id, nom, contenu) values (?,?,?)",
+                paiement.getId(), nom, contenu);
+        return paiement;
+    }
+
+    @Transactional(readOnly = true)
+    public boolean aUnJustificatif(Long paiementId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "select exists(select 1 from achats.justificatifs_paiement where paiement_id=?)",
+                Boolean.class, paiementId));
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> justificatif(Long paiementId) {
+        return jdbc.queryForList("select nom, contenu from achats.justificatifs_paiement where paiement_id=?", paiementId)
+                .stream().findFirst()
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.NOT_FOUND, "Justificatif introuvable"));
     }
 
     @Transactional

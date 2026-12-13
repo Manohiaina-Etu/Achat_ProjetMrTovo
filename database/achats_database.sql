@@ -436,6 +436,12 @@ CREATE TABLE IF NOT EXISTS paiements (
     commentaire_validation TEXT NOT NULL DEFAULT ''
 );
 
+CREATE TABLE IF NOT EXISTS achats.justificatifs_paiement (
+    paiement_id BIGINT PRIMARY KEY REFERENCES achats.paiements(id) ON DELETE CASCADE,
+    nom VARCHAR(180) NOT NULL,
+    contenu BYTEA NOT NULL CHECK (octet_length(contenu) BETWEEN 1 AND 1048576)
+);
+
 ALTER TABLE paiements ADD COLUMN IF NOT EXISTS valide_par_id BIGINT REFERENCES utilisateurs(id);
 ALTER TABLE paiements ADD COLUMN IF NOT EXISTS date_decision TIMESTAMPTZ;
 ALTER TABLE paiements ADD COLUMN IF NOT EXISTS commentaire_validation TEXT NOT NULL DEFAULT '';

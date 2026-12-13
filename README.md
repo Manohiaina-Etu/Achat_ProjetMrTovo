@@ -141,3 +141,7 @@ Sur une base existante, appliquer `database/20261213-circuit-achats.sql` après 
 comptable Dev 2. Elle initialise le seuil à 1 000 000 Ar et aligne les plafonds SQL
 sur les statuts des pièces. Ajuster les bornes de `achats.circuits_validation_montant`
 ensemble si le seuil change. Une base neuve utilise directement `database/achats_database.sql`.
+
+Pour activer les pièces jointes sur une base existante, appliquer aussi
+`database/20261213-justificatifs-paiement.sql`. Les fichiers sont stockés en base
+et téléchargés depuis les espaces Comptable, Finance et Direction.

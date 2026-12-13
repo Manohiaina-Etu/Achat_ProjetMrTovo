@@ -36,7 +36,7 @@
                         <tbody>
                             <tr th:each="p : ${paiements}">
                                 <td th:text="${p.id_paiement}"></td>
-                                <td th:text="${p.id_facture}"></td>
+                                <td><a th:href="@{/comptable/factures/{id}(id=${p.facture_id})}" th:text="${p.id_facture}"></a></td>
                                 <td th:text="${p.fournisseur}"></td>
                                 <td th:text="${p.date_paiement}"></td>
                                 <td th:text="${p.mode_paiement}"></td>

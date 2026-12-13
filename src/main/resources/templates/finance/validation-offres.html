@@ -36,43 +36,22 @@
                     <span th:text="${choixActif.montant_ttc} + ' Ar, choisie par ' + ${choixActif.choisi_par} + ' (' + ${choixActif.role_choix} + ') le ' + ${choixActif.date_choix}"></span>.
                     Un nouveau choix Finance ou Comptable remplace cette proposition active ; les décisions précédentes restent historisées.
                 </div>
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Fournisseur</th>
-                                <th>Total HT</th>
-                                <th>TVA</th>
-                                <th>Total TTC</th>
-                                <th>Livraison</th>
-                                <th>Paiement</th>
-                                <th>Conditions</th>
-                                <th>Choix</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr th:each="o : ${offres}">
-                                <td th:text="${o.fournisseur}"></td>
-                                <td th:text="${o.total_ht} + ' Ar'"></td>
-                                <td th:text="${o.total_tva} + ' Ar'"></td>
-                                <td class="strong" th:text="${o.total_ttc} + ' Ar'"></td>
-                                <td th:text="${o.delai_livraison_jours} + ' jours'"></td>
-                                <td th:text="${o.delai_paiement_jours} + ' jours'"></td>
-                                <td th:text="${o.condition_vente}"></td>
-                                <td>
-                                    <form method="post"
-                                        th:action="@{/finance/demandes/{code}/offre(code=${demande.code})}"><input
-                                            type="hidden" name="offreId" th:value="${o.offre_id}"><input type="hidden"
-                                            name="commentaire" value="Sélection Finance"><button
-                                            class="button small primary">Retenir</button></form>
-                                </td>
-                            </tr>
-                            <tr th:if="${#lists.isEmpty(offres)}">
-                                <td colspan="8" class="empty">Aucune offre n’est enregistrée pour cette demande.</td>
-                            </tr>
-                        </tbody>
-                    </table>
+                <div th:replace="~{fragments/comparaison-offres :: tableau}"></div>
+                <p class="empty" th:if="${#lists.isEmpty(offres)}">Aucune offre fournisseur à comparer.</p>
+                <div class="bar" th:unless="${#lists.isEmpty(offres)}">
+                    <button th:each="o : ${offres}" type="button" class="btn s"
+                            th:attr="data-open=|choix-${o.offre_id}|" th:text="|Retenir ${o.fournisseur}|"></button>
                 </div>
+                <dialog th:each="o : ${offres}" th:id="|choix-${o.offre_id}|" th:attr="aria-labelledby=|titre-choix-${o.offre_id}|">
+                    <h3 th:id="|titre-choix-${o.offre_id}|" th:text="|Retenir ${o.fournisseur}|"></h3>
+                    <p th:text="|Montant TTC : ${o.total_ttc} Ar|"></p>
+                    <form method="post" th:action="@{/finance/demandes/{code}/offre(code=${demande.code})}">
+                        <input type="hidden" name="offreId" th:value="${o.offre_id}">
+                        <label>Commentaire<textarea name="commentaire" rows="3" maxlength="8000"></textarea></label>
+                        <div class="bar"><button class="btn" type="submit">Confirmer le choix</button>
+                            <button class="btn s" type="button" data-close>Annuler</button></div>
+                    </form>
+                </dialog>
             </section>
         </main>
     </div>

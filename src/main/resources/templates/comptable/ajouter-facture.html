@@ -34,7 +34,7 @@
                                 required></label><label>Commentaire<textarea name="commentaire"
                                 rows="2"></textarea></label></div>
                     <h2 class="card-title">Réceptions facturables</h2>
-                    <div class="table-wrap">
+                    <div class="table-wrap" data-line-preview>
                         <table>
                             <thead>
                                 <tr>
@@ -44,10 +44,11 @@
                                     <th>Quantité facturée</th>
                                     <th>Prix HT</th>
                                     <th>TVA</th>
+                                    <th>Montant HT</th><th>Montant TVA</th><th>Montant TTC</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr th:each="l : ${lignes}">
+                                <tr th:each="l : ${lignes}" th:attr="data-prix=${l.prix_unitaire_ht},data-tva=${l.taux_tva}">
                                     <td th:text="${l.reception}"></td>
                                     <td th:text="${l.article}"></td>
                                     <td th:text="${l.quantite_restante}"></td>
@@ -57,14 +58,22 @@
                                             th:value="${l.quantite_restante}"></td>
                                     <td th:text="${l.prix_unitaire_ht} + ' Ar'"></td>
                                     <td th:text="${l.taux_tva} + ' %'"></td>
+                                    <td class="numeric" data-ligne-total="ht"></td>
+                                    <td class="numeric" data-ligne-total="tva"></td>
+                                    <td class="numeric" data-ligne-total="ttc"></td>
                                 </tr>
                                 <tr th:if="${#lists.isEmpty(lignes)}">
-                                    <td colspan="6" class="empty">Aucune quantité acceptée restante pour ce bon de
+                                    <td colspan="9" class="empty">Aucune quantité acceptée restante pour ce bon de
                                         commande.</td>
                                 </tr>
                             </tbody>
                         </table>
                     </div>
+                    <dl class="form-summary">
+                        <dt>Total HT</dt><dd data-total="ht"></dd>
+                        <dt>Total TVA</dt><dd data-total="tva"></dd>
+                        <dt>Total TTC</dt><dd data-total="ttc"></dd>
+                    </dl>
                     <div class="card-body"><button class="button primary"
                             th:disabled="${#lists.isEmpty(lignes)}">Enregistrer la facture</button></div>
                 </form>

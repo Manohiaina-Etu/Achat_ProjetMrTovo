@@ -58,6 +58,41 @@ class SocleSecurityTests {
             """, Integer.class, demande));
     }
 
+    @Test
+    void leJustificatifEstEnregistreAvecLePaiementEtReserveAuxRolesAutorises() throws Exception {
+        Long facture = jdbc.queryForObject("select id from achats.factures where code='FAC-001'", Long.class);
+        byte[] preuve = "%PDF-1.4\n%%EOF".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        var fichier = new org.springframework.mock.web.MockMultipartFile(
+                "fichierJustificatif", "preuve.pdf", "application/pdf", preuve);
+        String reference = "JUSTIF-" + UUID.randomUUID();
+        mvc.perform(multipart("/comptable/paiements").file(fichier).with(csrf())
+                .with(user("voahangy.lalao").roles("COMPTABLE"))
+                .param("factureId", facture.toString()).param("datePaiement", java.time.LocalDate.now().toString())
+                .param("modePaiement", "VIREMENT_BANCAIRE").param("referenceTransaction", reference)
+                .param("montantPaye", "1.00"))
+                .andExpect(redirectedUrl("/comptable/paiements"));
+        Long paiement = jdbc.queryForObject("select id from achats.paiements where reference_transaction=?", Long.class, reference);
+        mvc.perform(get("/comptable/paiements/{id}", paiement).with(user("voahangy.lalao").roles("COMPTABLE")))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("Télécharger le justificatif")));
+        mvc.perform(get("/finance/paiements/{id}/justificatif", paiement).with(user("andry.hery").roles("FINANCE")))
+                .andExpect(status().isOk()).andExpect(header().string("Content-Disposition", containsString("attachment")))
+                .andExpect(content().bytes(preuve));
+        mvc.perform(get("/finance/paiements/{id}/justificatif", paiement).with(user("rakoto.jean").roles("DEMANDEUR")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void lesOffresSontCompareesParLigneDuBesoin() throws Exception {
+        for (String role : List.of("finance", "comptable")) {
+            mvc.perform(get("/" + role + "/validation-offres").param("id", "DA-001")
+                    .with(user(role.equals("finance") ? "andry.hery" : "voahangy.lalao")
+                            .roles(role.toUpperCase(Locale.ROOT))))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("Comparaison par produit et par fournisseur")))
+                    .andExpect(content().string(containsString("Confirmer le choix")));
+        }
+    }
+
     @BeforeEach void preparerComptesDeTest() {
         password=UUID.randomUUID().toString();
         jdbc.update("update achats.utilisateurs set mot_de_passe_hash=?",encoder.encode(password));

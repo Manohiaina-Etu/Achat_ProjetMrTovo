@@ -18,6 +18,7 @@
             <section class="card">
                 <h2 class="card-title">Informations</h2>
                 <div class="card-body">
+                    <p><b>Facture :</b> <a th:href="@{/comptable/factures/{id}(id=${paiement.facture_id})}" th:text="${paiement.id_facture}"></a> · <span th:text="${paiement.fournisseur}"></span></p>
                     <p><b>Date :</b> <span th:text="${paiement.date_paiement}"></span></p>
                     <p><b>Mode :</b> <span th:text="${paiement.mode_paiement}"></span> · <b>Référence :</b> <span
                             th:text="${paiement.reference_transaction}"></span></p>
@@ -33,10 +34,11 @@
                     <p>Montant initial TTC : <b th:text="${paiement.montant_initial_ttc} + ' Ar'"></b></p>
                     <p>Avoirs validés : <b th:text="${paiement.total_avoirs} + ' Ar'"></b></p>
                     <p>Net à payer : <b th:text="${paiement.montant_net_a_payer} + ' Ar'"></b></p>
+                    <p>Payé auparavant : <b th:text="|${paiement.montant_paye_avant} Ar|"></b></p>
                     <p>Reste après paiement : <b th:text="${paiement.reste_apres_paiement} + ' Ar'"></b></p>
                 </div>
             </section>
-        </main>
+        <p th:if="${justificatifDisponible}"><a class="btn s" th:href="@{/comptable/paiements/{id}/justificatif(id=${paiement.id})}">Télécharger le justificatif</a></p></main>
     </div>
 </div>
 </body>

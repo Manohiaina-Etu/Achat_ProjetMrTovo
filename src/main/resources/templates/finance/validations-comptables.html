@@ -38,7 +38,7 @@
                 <tbody>
                 <tr th:each="p : ${paiements}">
                     <td th:text="${p.code}"></td><td th:text="${p.facture}"></td><td th:text="${p.fournisseur}"></td>
-                    <td th:text="${p.cree_par}"></td><td th:text="${p.date_paiement}"></td><td th:text="${p.mode_paiement}"></td><td th:text="${p.reference_transaction}"></td><td th:text="${p.justificatif}"></td>
+                    <td th:text="${p.cree_par}"></td><td th:text="${p.date_paiement}"></td><td th:text="${p.mode_paiement}"></td><td th:text="${p.reference_transaction}"></td><td><a th:if="${p.fichier_disponible}" th:href="@{/finance/paiements/{id}/justificatif(id=${p.id})}">Télécharger</a><span th:unless="${p.fichier_disponible}" th:text="${p.justificatif}"></span></td>
                     <td th:text="${p.montant_paye} + ' Ar'"></td>
                     <td><form method="post" th:action="@{/finance/paiements/{id}/decision(id=${p.id})}" class="form-grid">
                         <input type="text" name="commentaire" maxlength="500" placeholder="Motif obligatoire si refusé" required>

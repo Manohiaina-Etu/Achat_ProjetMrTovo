@@ -17,10 +17,12 @@
             </div>
             <div class="alert" th:if="${erreur}" th:text="${erreur}"></div>
             <section class="card">
-                <form method="post" th:action="@{/comptable/paiements}" class="form-grid"><label>Facture<select
+                <form method="post" enctype="multipart/form-data" data-payment-preview th:action="@{/comptable/paiements}" class="form-grid"><label>Facture<select
                             name="factureId" required>
                             <option value="">Choisir une facture</option>
-                            <option th:each="f : ${factures}" th:value="${f.id}"
+                            <option th:each="f : ${factures}" th:value="${f.id}" th:attr="data-fournisseur=${f.fournisseur},
+                                    data-initial=${f.montant_initial_ttc},data-avoirs=${f.total_avoirs},
+                                    data-net=${f.montant_net_a_payer},data-paye=${f.total_paye},data-reste=${f.reste_a_payer}"
                                 th:text="${f.id_facture + ' · ' + f.fournisseur + ' · reste ' + f.reste_a_payer + ' Ar'}">
                             </option>
                         </select></label><label>Date du paiement<input type="date" name="datePaiement"
@@ -31,8 +33,25 @@
                         </select></label><label>Référence transaction<input name="referenceTransaction"
                             maxlength="120"></label><label>Montant payé<input type="number" name="montantPaye"
                             min="0.01" step="0.01" required></label><label>Justificatif (nom ou référence)<input
-                            name="justificatif" maxlength="500"></label><label>Commentaire<textarea name="commentaire"
+                            name="justificatif" maxlength="500"></label>
+                    <label>Fichier justificatif (PDF, PNG ou JPEG, 1 Mo maximum)
+                        <input type="file" name="fichierJustificatif" accept=".pdf,.png,.jpg,.jpeg">
+                    </label><label>Commentaire<textarea name="commentaire"
                             rows="3"></textarea></label>
+                    <fieldset class="form-summary" hidden>
+                        <legend>Récapitulatif du paiement</legend>
+                        <dl>
+                            <dt>Fournisseur</dt><dd data-preview="fournisseur"></dd>
+                            <dt>Montant initial</dt><dd data-preview="initial"></dd>
+                            <dt>Avoirs validés</dt><dd data-preview="avoirs"></dd>
+                            <dt>Montant net</dt><dd data-preview="net"></dd>
+                            <dt>Déjà payé</dt><dd data-preview="paye"></dd>
+                            <dt>Reste actuel</dt><dd data-preview="reste"></dd>
+                            <dt>Ce paiement</dt><dd data-preview="montant"></dd>
+                            <dt>Nouveau total payé après validation</dt><dd data-preview="nouveauPaye"></dd>
+                            <dt>Reste après validation</dt><dd data-preview="nouveauReste"></dd>
+                        </dl>
+                    </fieldset>
                     <div class="form-actions"><a class="button" th:href="@{/comptable/paiements}">Annuler</a><button
                             class="button primary">Enregistrer le paiement</button></div>
                 </form>

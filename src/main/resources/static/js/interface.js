@@ -54,3 +54,55 @@ if (art && matchMedia('(pointer:fine) and (prefers-reduced-motion:no-preference)
     art.style.removeProperty('--scene-y');
   });
 }
+
+const ariary = new Intl.NumberFormat('fr', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const montantAr = value => ariary.format(value) + ' Ar';
+
+for (const form of document.querySelectorAll('[data-payment-preview]')) {
+  const facture = form.elements.factureId;
+  const montant = form.elements.montantPaye;
+  const render = () => {
+    const option = facture.selectedOptions[0];
+    form.querySelector('fieldset').hidden = !option?.value;
+    if (!option?.value) return;
+    montant.max = option.dataset.reste;
+    const valeur = montant.valueAsNumber || 0;
+    const totaux = {...option.dataset, montant: valeur,
+      nouveauPaye: Number(option.dataset.paye) + valeur,
+      nouveauReste: Math.max(0, Number(option.dataset.reste) - valeur)};
+    for (const field of form.querySelectorAll('[data-preview]')) {
+      const key = field.dataset.preview;
+      field.textContent = key === 'fournisseur' ? totaux[key] : montantAr(Number(totaux[key]));
+    }
+  };
+  facture.addEventListener('change', render);
+  montant.addEventListener('input', render);
+  render();
+}
+
+for (const table of document.querySelectorAll('[data-line-preview]')) {
+  const form = table.closest('form');
+  const render = () => {
+    let ht = 0;
+    let tva = 0;
+    for (const ligne of table.querySelectorAll('[data-prix]')) {
+      const quantite = ligne.querySelector('[name=quantites]').valueAsNumber || 0;
+      const montant = quantite * Number(ligne.dataset.prix);
+      const taxe = montant * Number(ligne.dataset.tva) / 100;
+      ht += montant;
+      tva += taxe;
+      const totaux = {ht: montant, tva: taxe, ttc: montant + taxe};
+      for (const cell of ligne.querySelectorAll('[data-ligne-total]')) {
+        cell.textContent = montantAr(totaux[cell.dataset.ligneTotal]);
+      }
+    }
+    const base = form.querySelector('[data-net-avoir]');
+    const totaux = {ht, tva, ttc: ht + tva,
+      net: base ? Math.max(0, Number(base.dataset.netAvoir) - ht - tva) : 0};
+    for (const field of form.querySelectorAll('[data-total]')) {
+      field.textContent = montantAr(totaux[field.dataset.total]);
+    }
+  };
+  table.addEventListener('input', render);
+  render();
+}

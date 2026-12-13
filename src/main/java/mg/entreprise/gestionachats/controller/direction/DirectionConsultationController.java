@@ -15,7 +15,12 @@ public class DirectionConsultationController {
     public String ancienneListeReceptions() { return "redirect:/direction/bons-reception"; }
 
     private final DecisionDirectionServiceImpl service;
-    public DirectionConsultationController(DecisionDirectionServiceImpl service){this.service=service;}
+    private final mg.entreprise.gestionachats.service.ComptabiliteService comptabilite;
+    public DirectionConsultationController(DecisionDirectionServiceImpl service,
+            mg.entreprise.gestionachats.service.ComptabiliteService comptabilite) {
+        this.service = service;
+        this.comptabilite = comptabilite;
+    }
 
     @GetMapping("/direction/factures") public String factures(Model model){model.addAttribute("factures",service.factures());return "direction/factures";}
     @GetMapping("/direction/factures/{id}") public String facture(@PathVariable Long id,Model model){chargerFacture(id,model);return "direction/detail-facture";}
@@ -23,6 +28,6 @@ public class DirectionConsultationController {
     private void chargerFacture(Long id,Model model){model.addAttribute("facture",service.facture(id));model.addAttribute("lignes",service.lignesFacture(id));}
 
     @GetMapping("/direction/paiements") public String paiements(Model model){model.addAttribute("paiements",service.paiements());return "direction/paiements";}
-    @GetMapping("/direction/paiements/{id}") public String paiement(@PathVariable Long id,Model model){model.addAttribute("paiement",service.paiement(id));return "direction/detail-paiement";}
-    @GetMapping("/direction/detail-paiement") public String paiementAlias(@RequestParam Long id,Model model){model.addAttribute("paiement",service.paiement(id));return "direction/detail-paiement";}
+    @GetMapping("/direction/paiements/{id}") public String paiement(@PathVariable Long id,Model model){model.addAttribute("justificatifDisponible",comptabilite.aUnJustificatif(id));model.addAttribute("paiement",service.paiement(id));return "direction/detail-paiement";}
+    @GetMapping("/direction/detail-paiement") public String paiementAlias(@RequestParam Long id,Model model){model.addAttribute("justificatifDisponible",comptabilite.aUnJustificatif(id));model.addAttribute("paiement",service.paiement(id));return "direction/detail-paiement";}
 }

@@ -117,6 +117,7 @@ public class FinancePagesController {
     }
     private void remplirOffres(String code, Model model) {
         remplirDemande(code, model);
-        model.addAttribute("offres", validations.offres(code));
+        var offres = validations.offres(code); model.addAttribute("offres", offres);
+        model.addAttribute("comparaison", validations.comparaison(code, offres));
     }
 }

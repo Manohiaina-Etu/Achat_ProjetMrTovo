@@ -48,7 +48,8 @@ public class ComptablePagesController {
     }
     @GetMapping("/validation-offres") public String offres(@RequestParam(required=false) String id, Model model) {
         model.addAttribute("demandes",validations.demandesAvecOffres());
-        if(id!=null && !id.isBlank()) { model.addAttribute("demande",validations.demande(id)); model.addAttribute("lignes",validations.lignesDemande(id)); model.addAttribute("offres",validations.offres(id)); model.addAttribute("choixActif",validations.choixOffreActif(id)); }
+        if(id!=null && !id.isBlank()) { model.addAttribute("demande",validations.demande(id)); model.addAttribute("lignes",validations.lignesDemande(id)); var offres = validations.offres(id); model.addAttribute("offres", offres);
+        model.addAttribute("comparaison", validations.comparaison(id, offres)); model.addAttribute("choixActif",validations.choixOffreActif(id)); }
         model.addAttribute("demandeCode",id); return "comptable/validation-offres";
     }
     @PostMapping("/demandes/{code}/offre") public String choisirOffre(@PathVariable String code,@RequestParam Long offreId,
@@ -74,9 +75,13 @@ public class ComptablePagesController {
         model.addAttribute("facture",comptabilite.facture(id)); model.addAttribute("lignes",comptabilite.lignesFacture(id));
         model.addAttribute("receptions",comptabilite.receptionsFacture(id)); return "comptable/detail-facture";
     }
-    @GetMapping("/avoirs/nouveau") public String nouvelAvoir(@RequestParam(required=false) Long factureId,Model model) {
+    @GetMapping("/avoirs/nouveau") public String nouvelAvoir(@RequestParam(required=false) Long factureId,
+            @RequestParam(required=false) Long bonRetourId, Model model) {
         model.addAttribute("factures",comptabilite.facturesPourAvoir()); model.addAttribute("factureId",factureId);
-        model.addAttribute("lignes",factureId==null?List.of():comptabilite.lignesFacture(factureId));
+        model.addAttribute("facture", factureId == null ? null : comptabilite.facture(factureId));
+        model.addAttribute("bonRetourId", bonRetourId);
+        model.addAttribute("lignes", factureId == null ? List.of()
+                : comptabilite.lignesPourAvoir(factureId, bonRetourId));
         model.addAttribute("retours",factureId==null?List.of():jdbc.queryForList("select brt.id,brt.code,br.code as reception from achats.bons_retour brt join achats.bons_reception br on br.id=brt.bon_reception_id join achats.factures f on f.bon_commande_id=br.bon_commande_id where f.id=? and brt.statut in ('VALIDE','EFFECTUE')",factureId));
         return "comptable/ajouter-avoir";
     }
@@ -92,13 +97,17 @@ public class ComptablePagesController {
     @GetMapping("/paiements/nouveau") public String nouveauPaiement(Model model) { model.addAttribute("factures",comptabilite.factures()); return "comptable/ajouter-paiement"; }
     @PostMapping("/paiements") public String creerPaiement(@RequestParam Long factureId,@RequestParam LocalDate datePaiement,
             @RequestParam String modePaiement,@RequestParam(required=false) String referenceTransaction,@RequestParam BigDecimal montantPaye,
-            @RequestParam(required=false) String justificatif,@RequestParam(required=false) String commentaire,Principal principal,RedirectAttributes flash) {
+            @RequestParam(required=false) String justificatif,
+            @RequestParam(required=false) org.springframework.web.multipart.MultipartFile fichierJustificatif,
+            @RequestParam(required=false) String commentaire,Principal principal,RedirectAttributes flash) {
         try { Long user=utilisateurs.courant(principal.getName()).getId();
-            comptabilite.enregistrerPaiement(factureId,datePaiement,modePaiement,referenceTransaction,montantPaye,justificatif,commentaire,user);
+            comptabilite.enregistrerPaiementAvecJustificatif(factureId,datePaiement,modePaiement,referenceTransaction,
+                    montantPaye,justificatif,commentaire,user,fichierJustificatif);
             flash.addFlashAttribute("succes","Paiement enregistré en attente de validation."); return "redirect:/comptable/paiements"; }
         catch(RuntimeException ex) { flash.addFlashAttribute("erreur",ex.getMessage()); return "redirect:/comptable/paiements/nouveau"; }
     }
     @GetMapping("/paiements/{id}") public String detailPaiement(@PathVariable Long id,Model model) {
+        model.addAttribute("justificatifDisponible",comptabilite.aUnJustificatif(id));
         model.addAttribute("paiement",comptabilite.paiement(id)); return "comptable/detail-paiement";
     }
 

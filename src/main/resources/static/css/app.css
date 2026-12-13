@@ -133,3 +133,7 @@ dialog .x {float:right;background:none;border:0;font-size:24px;cursor:pointer}
 .document-view .tot {padding:12px;border-top:1px solid var(--line);font:700 20px var(--display);font-variant-numeric:tabular-nums}
 .document-view dl {padding-block:9px}
 .document-view .financial>span:last-child {background:var(--ink);color:var(--white)}
+
+.form-summary {grid-column:1 / -1;min-width:0;border:1px solid var(--line);padding:16px;margin:16px 0}
+.form-summary legend {font-weight:700}
+table caption {text-align:left;font-weight:700;padding:12px 0}

@@ -52,7 +52,22 @@
                                 <td th:text="${l.quantite}"></td>
                                 <td th:text="${l.pu_min_estime}"></td>
                                 <td th:text="${l.pu_max_estime}"></td>
-                                <td th:text="${l.libelle_centre_de_cout}"></td>
+                                <td>
+                                    <button th:if="${l.budget_centre_code}" type="button" class="btn s"
+                                            th:attr="data-open=|budget-${l.id}|" th:text="${l.libelle_centre_de_cout}"></button>
+                                    <span th:unless="${l.budget_centre_code}" th:text="${l.libelle_centre_de_cout}"></span>
+                                    <dialog th:if="${l.budget_centre_code}" th:id="|budget-${l.id}|" th:attr="aria-labelledby=|titre-budget-${l.id}|">
+                                        <h3 th:id="|titre-budget-${l.id}|" th:text="${l.budget_centre}"></h3>
+                                        <dl>
+                                            <dt>Département</dt><dd th:text="${l.budget_departement}"></dd>
+                                            <dt>Exercice</dt><dd th:text="${l.budget_exercice}"></dd>
+                                            <dt>Budget alloué</dt><dd th:text="|${l.budget_alloue} Ar|"></dd>
+                                            <dt>Budget consommé</dt><dd th:text="|${l.budget_consomme} Ar|"></dd>
+                                            <dt>Budget restant</dt><dd th:text="|${l.budget_restant} Ar|"></dd>
+                                        </dl>
+                                        <button class="btn s" type="button" data-close>Fermer</button>
+                                    </dialog>
+                                </td>
                                 <td th:text="${l.budget_alloue != null ? l.budget_alloue + ' Ar' : '—'}"></td>
                                 <td th:text="${l.budget_consomme != null ? l.budget_consomme + ' Ar' : '—'}"></td>
                                 <td th:text="${l.budget_restant != null ? l.budget_restant + ' Ar' : '—'}"></td>
