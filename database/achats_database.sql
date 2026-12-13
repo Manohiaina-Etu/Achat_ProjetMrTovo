@@ -519,7 +519,7 @@ BEGIN
       FROM avoir_lignes al JOIN avoirs a ON a.id = al.avoir_id
      WHERE al.facture_ligne_id = NEW.facture_ligne_id
        AND al.id IS DISTINCT FROM NEW.id
-       AND a.statut <> 'ANNULE';
+       AND a.statut IN ('EN_ATTENTE','VALIDE');
     IF NEW.quantite > facturee - deja_creditee THEN
         RAISE EXCEPTION 'La quantité créditée dépasse la quantité facturée restant à créditer';
     END IF;
@@ -550,8 +550,8 @@ BEGIN
       FROM paiements p
      WHERE p.facture_id = NEW.facture_id
        AND p.id IS DISTINCT FROM NEW.id
-       AND p.statut <> 'ANNULE';
-    IF NEW.statut <> 'ANNULE'
+       AND p.statut IN ('EN_ATTENTE','VALIDE');
+    IF NEW.statut IN ('EN_ATTENTE','VALIDE')
        AND NEW.montant_paye > GREATEST(total_facture - total_avoirs - deja_paye, 0) THEN
         RAISE EXCEPTION 'Le paiement dépasse le reste à payer de la facture';
     END IF;
@@ -1056,11 +1056,14 @@ ON CONFLICT (id) DO UPDATE SET nombre_max_offres = EXCLUDED.nombre_max_offres;
 
 UPDATE circuits_validation_montant c SET actif = FALSE
   FROM roles r
- WHERE r.id = c.role_id AND (r.code = 'COMPTABLE' OR (r.code = 'FINANCE' AND c.montant_min <> 0));
+ WHERE r.id = c.role_id AND (r.code = 'COMPTABLE' OR r.code = 'FINANCE');
 
 INSERT INTO circuits_validation_montant (role_id, montant_min, montant_max, actif)
-SELECT r.id, 0, NULL, TRUE FROM roles r WHERE r.code = 'FINANCE'
-ON CONFLICT (role_id, montant_min) DO UPDATE SET montant_max = NULL, actif = TRUE;
+SELECT r.id, v.minimum, v.maximum, TRUE
+FROM (VALUES ('COMPTABLE', 0::numeric, 999999.99::numeric),
+             ('FINANCE', 1000000::numeric, NULL::numeric)) v(code, minimum, maximum)
+JOIN roles r ON r.code=v.code
+ON CONFLICT (role_id, montant_min) DO UPDATE SET montant_max = EXCLUDED.montant_max, actif = TRUE;
 
 INSERT INTO demandes_achat (code, demandeur_id, departement_id, centre_cout_id, justification, date_souhaitee, date_demande, cree_le)
 SELECT 'DA-001', u.id, d.id, cc.id, 'Renouvellement du parc informatique', DATE '2027-01-10', DATE '2026-12-05', TIMESTAMPTZ '2026-12-05 09:00:00+03'

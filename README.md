@@ -134,3 +134,10 @@ sont implémentés ; les autres workflows restent les contrats et écrans du soc
 L'ancien exemple `CategorieBesoin` ne correspond à aucune table SQL : sa persistance
 a été retirée dans le socle. `/categories-besoin` redirige vers les catégories
 d'articles, réservées à la Direction. `Departement` utilise `achats.departements`.
+
+## Mise à niveau du circuit achats
+
+Sur une base existante, appliquer `database/20261213-circuit-achats.sql` après la migration
+comptable Dev 2. Elle initialise le seuil à 1 000 000 Ar et aligne les plafonds SQL
+sur les statuts des pièces. Ajuster les bornes de `achats.circuits_validation_montant`
+ensemble si le seuil change. Une base neuve utilise directement `database/achats_database.sql`.

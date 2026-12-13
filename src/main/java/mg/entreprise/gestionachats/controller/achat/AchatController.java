@@ -18,5 +18,13 @@ public class AchatController {
         try {offres.verifierValidation(id);m.addAttribute("offresAutorisees",true);}catch(BusinessRuleException e){m.addAttribute("offresAutorisees",false);m.addAttribute("validationMessage",e.getMessage());}
         return "demande/detail";
     }
+    @PostMapping("/{code}/lignes/{ligneId}/quantite")
+    public String modifierQuantite(@PathVariable String code, @PathVariable Long ligneId,
+                                   @RequestParam java.math.BigDecimal quantite) {
+        service.modifierQuantite(code, ligneId, quantite);
+        return "redirect:/achats/demandes/" + org.springframework.web.util.UriUtils.encodePathSegment(
+                code, java.nio.charset.StandardCharsets.UTF_8);
+    }
+
     @PostMapping("/{code}/transmettre") public String transmettre(@PathVariable String code,@RequestParam(defaultValue="") String commentaire,Principal p,org.springframework.web.servlet.mvc.support.RedirectAttributes flash) {service.transmettre(code,p.getName(),commentaire);flash.addFlashAttribute("message","Demande transmise au circuit de validation du montant.");return "redirect:/achats/demandes/"+code;}
 }

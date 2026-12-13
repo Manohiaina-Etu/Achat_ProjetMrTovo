@@ -1,27 +1,8 @@
-<nav xmlns:th="http://www.thymeleaf.org" th:fragment="finance(active)" class="nav">
-    <a th:href="@{/finance/validation-demandes}"
-       th:classappend="${active == 'demandes'} ? ' active'">Validation des demandes</a>
-    <a th:href="@{/finance/validation-offres}"
-       th:classappend="${active == 'offres'} ? ' active'">Comparaison des offres</a>
-    <a th:href="@{/finance/validations-comptables}"
-       th:classappend="${active == 'validations-comptables'} ? ' active'">Avoirs et paiements à valider</a>
-</nav>
-
-<nav xmlns:th="http://www.thymeleaf.org" th:fragment="comptable(active)" class="nav">
-    <a th:href="@{/comptable/validation-demandes}"
-       th:classappend="${active == 'demandes'} ? ' active'">Validation des demandes</a>
-    <a th:href="@{/comptable/validation-offres}"
-       th:classappend="${active == 'offres'} ? ' active'">Comparaison des offres</a>
-    <a th:href="@{/comptable/factures}"
-       th:classappend="${active == 'factures'} ? ' active'">Factures</a>
-    <a th:href="@{/comptable/paiements}"
-       th:classappend="${active == 'paiements'} ? ' active'">Paiements</a>
-</nav>
-
 <nav xmlns:th="http://www.thymeleaf.org"
      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
      th:fragment="sidebar" class="side">
-    <h1>AchatPro</h1>
+    <a class="brand" th:href="@{/}"><img th:src="@{/images/achat/logo-sombre.svg}" width="142" height="32" alt="ACHAT"></a>
+    <p class="side-role" th:text="${roleAffiche}"></p>
     <div sec:authorize="hasRole('DEMANDEUR')">
         <a th:href="@{/demandes}">Demandes</a>
         <a th:href="@{/demandes/nouvelle}">Nouvelle demande</a>

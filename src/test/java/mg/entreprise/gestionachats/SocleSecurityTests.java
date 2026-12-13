@@ -34,6 +34,30 @@ class SocleSecurityTests {
     @Autowired ComptabiliteService comptabilite;
     String password;
 
+    @Autowired mg.entreprise.gestionachats.service.integration.ValidationMontantPort validationMontant;
+
+    @ParameterizedTest
+    @CsvSource({"999999.99,COMPTABLE", "1000000.00,FINANCE"})
+    void leMaximumDetermineLeCircuit(String maximum, String role) throws Exception {
+        String code = "DA-SEUIL-" + UUID.randomUUID().toString().substring(0, 8);
+        Long demande = jdbc.queryForObject("""
+            insert into achats.demandes_achat(code, demandeur_id, departement_id, justification, date_souhaitee)
+            select ?, demandeur_id, departement_id, 'Contrôle du seuil', current_date
+            from achats.demandes_achat where code='DA-001' returning id
+            """, Long.class, code);
+        Long acteur = jdbc.queryForObject(
+                "select id from achats.utilisateurs where nom_utilisateur='rasoa.marie'", Long.class);
+        validationMontant.soumettre(demande, acteur, BigDecimal.ZERO, new BigDecimal(maximum), "");
+        assertFalse(validationMontant.estFavorable(demande));
+        assertEquals(role, jdbc.queryForObject("""
+            select r.code from achats.validations_montant v
+            join achats.roles r on r.id=v.role_validateur_id where v.demande_id=?
+            """, String.class, demande));
+        assertEquals(1, jdbc.queryForObject("""
+            select count(*) from achats.historique_demandes where demande_id=?
+            """, Integer.class, demande));
+    }
+
     @BeforeEach void preparerComptesDeTest() {
         password=UUID.randomUUID().toString();
         jdbc.update("update achats.utilisateurs set mot_de_passe_hash=?",encoder.encode(password));
@@ -96,6 +120,7 @@ class SocleSecurityTests {
                 ecrans++;
             }
         assertEquals(EcranRoutes.PAR_ROLE.values().stream().mapToInt(Map::size).sum(),ecrans);
+        jdbc.update("delete from achats.validations_montant where demande_id=(select id from achats.demandes_achat where code=?)", "DA-001");
         mvc.perform(get("/achats/demandes/DA-001/offres").with(user("rasoa.marie").roles("SERVICE_ACHAT"))).andExpect(status().isConflict());
     }
 
@@ -181,6 +206,15 @@ class SocleSecurityTests {
         jdbc.update("update achats.utilisateurs set actif=true,mot_de_passe_hash=null where nom_utilisateur='rakoto.jean'");em.clear();
         mvc.perform(post("/connexion").with(csrf()).param("nomUtilisateur","rakoto.jean").param("password",password)).andExpect(redirectedUrl("/connexion?erreur"));
         mvc.perform(get("/page-inexistante").with(user("rakoto.jean").roles("DEMANDEUR"))).andExpect(status().isNotFound());
+    }
+
+    @Test void roleSelectionneDoitCorrespondreAuCompte() throws Exception {
+        mvc.perform(post("/connexion").with(csrf()).param("nomUtilisateur","rakoto.jean")
+                .param("password",password).param("role","FINANCE"))
+            .andExpect(redirectedUrl("/connexion?erreur"));
+        mvc.perform(post("/connexion").with(csrf()).param("nomUtilisateur","rakoto.jean")
+                .param("password",password).param("role","DEMANDEUR"))
+            .andExpect(redirectedUrl("/demandes"));
     }
 
     @Test void initialisationOptInEncodeEtPreserveLesMotsDePasseExistants() throws Exception {

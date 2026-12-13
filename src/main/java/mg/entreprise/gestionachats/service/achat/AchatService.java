@@ -22,6 +22,7 @@ public class AchatService {
             var etat=String.valueOf(v.get("etat_code")); var statut=String.valueOf(v.get("statut_code"));
             if(Set.of("CREATION_DMD","STOCK","CONSULTATION_OFFRE").contains(etat) && "EN_ATTENTE".equals(statut)) return true;
             if("VALIDATION_MONTANT".equals(etat) && "VALIDE".equals(statut)) return true;
+            if("VALIDATION_OFFRE".equals(etat) && Set.of("EN_ATTENTE", "REFUSE").contains(statut)) return true;
             if("VALIDATION_OFFRE".equals(etat) && "VALIDE".equals(statut)) {
                 try {return approbation.consulter((Long)v.get("id")).isPresent();} catch(BusinessRuleException absent) {return false;}
             }
@@ -91,6 +92,25 @@ public class AchatService {
 
     public boolean transmissible(Map<String,Object> demande) {
         return Set.of("CREATION_DMD","STOCK","CONSULTATION_OFFRE").contains(demande.get("etat_code")) && "EN_ATTENTE".equals(demande.get("statut_code"));
+    }
+
+    @Transactional
+    public void modifierQuantite(String code, Long ligneId, BigDecimal quantite) {
+        if (quantite.signum() <= 0 || quantite.stripTrailingZeros().scale() > 3
+                || quantite.compareTo(new BigDecimal("99999999999.999")) > 0) {
+            throw new BusinessRuleException("Saisissez une quantité positive avec au plus trois décimales.");
+        }
+        var demande = demandes.findByCode(code)
+                .orElseThrow(() -> new ResourceNotFoundException("Demande introuvable"));
+        em.lock(demande, LockModeType.PESSIMISTIC_WRITE);
+        if (!transmissible(q.un("select * from achats.v_demandes_achat where id=?", demande.getId()))) {
+            throw new BusinessRuleException("La quantité ne peut plus être modifiée après transmission.");
+        }
+        var ligne = em.find(DemandeAchatLigne.class, ligneId);
+        if (ligne == null || !ligne.getDemandeId().equals(demande.getId())) {
+            throw new ResourceNotFoundException("Ligne de demande introuvable");
+        }
+        ligne.setQuantite(quantite);
     }
 
     @Transactional

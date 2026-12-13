@@ -24,7 +24,17 @@ public class SecurityConfig {
             .requestMatchers("/").authenticated().anyRequest().authenticated())
             .sessionManagement(s -> s.sessionFixation(f -> f.changeSessionId()))
             .formLogin(f -> f.loginPage("/connexion").loginProcessingUrl("/connexion").usernameParameter("nomUtilisateur")
-                .successHandler((req,res,auth) -> res.sendRedirect(req.getContextPath()+RoleNavigation.accueil(auth))).failureUrl("/connexion?erreur").permitAll())
+                .successHandler((req,res,auth) -> {
+                    String role = req.getParameter("role");
+                    if (role != null && auth.getAuthorities().stream().noneMatch(a -> a.getAuthority().equals("ROLE_" + role))) {
+                        org.springframework.security.core.context.SecurityContextHolder.clearContext();
+                        var session = req.getSession(false);
+                        if (session != null) session.invalidate();
+                        res.sendRedirect(req.getContextPath()+"/connexion?erreur");
+                        return;
+                    }
+                    res.sendRedirect(req.getContextPath()+RoleNavigation.accueil(auth));
+                }).failureUrl("/connexion?erreur").permitAll())
             .logout(l -> l.logoutUrl("/deconnexion").logoutSuccessUrl("/connexion?deconnecte").invalidateHttpSession(true).deleteCookies("JSESSIONID"))
             .exceptionHandling(e -> e.accessDeniedPage("/errors/403"));
         return http.build();

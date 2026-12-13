@@ -1,18 +1,11 @@
 <!doctype html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Avoirs et paiements à valider | Finance</title>
-    <link rel="stylesheet" th:href="@{/css/app.css}">
-</head>
+<head th:replace="~{fragments/head :: head('Avoirs et paiements à valider | Finance')}"></head>
 <body>
-<div class="shell">
-    <header class="topbar"><a class="brand" th:href="@{/}">AchatPro</a>
-        <nav th:replace="~{fragments/navigation :: finance('validations-comptables')}"></nav>
-        <span th:text="${roleAffiche} + ' · ' + ${nomAffiche}">Finance</span>
-    </header>
-    <main class="content stack">
+<div class="app">
+        <nav th:replace="~{fragments/navigation :: sidebar}"></nav>
+        <div><header th:replace="~{fragments/header :: header}"></header>
+    <main class="main stack">
         <div class="page-header"><div>
             <p class="eyebrow">Contrôle comptable</p>
             <h1>Avoirs et paiements à valider</h1>
@@ -58,6 +51,7 @@
             </table></div>
         </section>
     </main>
+</div>
 </div>
 </body>
 </html>

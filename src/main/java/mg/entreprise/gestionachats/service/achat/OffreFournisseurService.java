@@ -13,11 +13,13 @@ import mg.entreprise.gestionachats.service.integration.ValidationMontantPort;
 import mg.entreprise.gestionachats.service.auth.UtilisateurService;
 import mg.entreprise.gestionachats.common.exception.*;
 import org.springframework.stereotype.Service;
+import mg.entreprise.gestionachats.service.demande.DemandeWorkflowService;
 import org.springframework.transaction.annotation.Transactional;
 @Service
 public class OffreFournisseurService {
+    private final DemandeWorkflowService workflow;
     private final EntityManager em; private final DemandeAchatRepository demandes; private final FournisseurRepository fournisseurs; private final ParametresAchatsRepository params; private final OffreFournisseurRepository offres; private final ValidationMontantPort validation; private final UtilisateurService users; private final Validator validator;
-    public OffreFournisseurService(EntityManager em,DemandeAchatRepository d,FournisseurRepository f,ParametresAchatsRepository p,OffreFournisseurRepository o,ValidationMontantPort v,UtilisateurService u,Validator validator) {this.em=em;demandes=d;fournisseurs=f;params=p;offres=o;validation=v;users=u;this.validator=validator;}
+    public OffreFournisseurService(EntityManager em,DemandeAchatRepository d,FournisseurRepository f,ParametresAchatsRepository p,OffreFournisseurRepository o,ValidationMontantPort v,UtilisateurService u,Validator validator, DemandeWorkflowService workflow) {this.workflow=workflow;this.em=em;demandes=d;fournisseurs=f;params=p;offres=o;validation=v;users=u;this.validator=validator;}
     public void verifierValidation(Long id) { if(!validation.estFavorable(id)) throw new BusinessRuleException("Validation favorable du montant obligatoire avant les offres"); }
     @Transactional
     public String enregistrer(String code,String login,OffreForm form) {
@@ -39,6 +41,8 @@ public class OffreFournisseurService {
         MontantsOffre.calculer(lignesCalcul);
         var o=new OffreFournisseur(); o.setCode("OF-"+UUID.randomUUID().toString().replace("-","")); o.setDemandeId(d.getId()); o.setFournisseurId(form.getFournisseurId()); o.setDateOffre(form.getDateOffre()); o.setDelaiLivraisonJours(form.getDelaiLivraisonJours()); o.setDelaiPaiementJours(form.getDelaiPaiementJours()); o.setConditionVente(form.getConditionVente()); o.setCreeParId(users.courant(login).getId()); offres.saveAndFlush(o);
         for(var f:form.getLignes()) { var l=new OffreFournisseurLigne(); l.setOffreId(o.getId()); l.setDemandeId(d.getId()); l.setDemandeLigneId(f.getDemandeLigneId()); l.setPrixUnitaireHt(f.getPrixUnitaireHt()); l.setTauxTva(f.getTauxTva()); em.persist(l); }
+        workflow.enregistrer(d.getId(), "OFFRE_" + o.getId(), "VALIDATION_OFFRE",
+                "EN_ATTENTE", acteur.getId(), "Offre fournisseur enregistrée");
         em.flush(); return o.getCode();
     }
 }

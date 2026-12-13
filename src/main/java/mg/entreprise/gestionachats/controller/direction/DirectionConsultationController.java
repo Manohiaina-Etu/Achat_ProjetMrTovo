@@ -8,6 +8,12 @@ import org.springframework.web.bind.annotation.*;
 /** Consultations Direction distinctes des écrans Demandeur délégués à Dev 1. */
 @Controller
 public class DirectionConsultationController {
+    @GetMapping("/direction/paiements.html")
+    public String ancienneListePaiements() { return "redirect:/direction/paiements"; }
+
+    @GetMapping("/direction/bons-reception.html")
+    public String ancienneListeReceptions() { return "redirect:/direction/bons-reception"; }
+
     private final DecisionDirectionServiceImpl service;
     public DirectionConsultationController(DecisionDirectionServiceImpl service){this.service=service;}
 

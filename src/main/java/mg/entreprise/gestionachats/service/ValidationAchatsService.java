@@ -138,6 +138,7 @@ public class ValidationAchatsService {
 
     @Transactional
     public void deciderMontant(String code, String role, String login, boolean accepte, String commentaire) {
+        Long demandeId = jdbc.queryForObject("select id from achats.demandes_achat where code=? for update", Long.class, code);
         Long validationId = jdbc.queryForObject("""
             select vm.id from achats.validations_montant vm
             join achats.demandes_achat d on d.id=vm.demande_id
@@ -150,7 +151,6 @@ public class ValidationAchatsService {
         String statut = accepte ? "VALIDE" : "REFUSE";
         jdbc.update("update achats.validations_montant set statut_id=(select id from achats.statuts_demande where code=?), valide_par_id=?, date_decision=current_timestamp, commentaire=? where id=?",
                 statut, userId, safe(commentaire), validationId);
-        Long demandeId = jdbc.queryForObject("select id from achats.demandes_achat where code=?", Long.class, code);
         workflow.enregistrer(demandeId, "MONTANT_" + statut + "_" + role + "_" + validationId,
                 "VALIDATION_MONTANT", statut, userId, safe(commentaire));
     }

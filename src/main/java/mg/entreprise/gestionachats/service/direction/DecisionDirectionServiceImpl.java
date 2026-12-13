@@ -8,14 +8,16 @@ import mg.entreprise.gestionachats.dto.direction.DecisionDirectionForm;
 import mg.entreprise.gestionachats.repository.referentiel.UtilisateurRepository;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import mg.entreprise.gestionachats.service.demande.DemandeWorkflowService;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Lecture des projections Direction et écriture exclusivement dans decisions_direction. */
 @Service
 public class DecisionDirectionServiceImpl implements DecisionDirectionService, mg.entreprise.gestionachats.service.integration.OffreApprouveePort {
+    private final DemandeWorkflowService workflow;
     private final JdbcTemplate jdbc;
     private final UtilisateurRepository utilisateurs;
-    public DecisionDirectionServiceImpl(JdbcTemplate jdbc, UtilisateurRepository utilisateurs) { this.jdbc=jdbc;this.utilisateurs=utilisateurs; }
+    public DecisionDirectionServiceImpl(JdbcTemplate jdbc, UtilisateurRepository utilisateurs, DemandeWorkflowService workflow) { this.workflow=workflow; this.jdbc=jdbc;this.utilisateurs=utilisateurs; }
 
     @Transactional(readOnly=true)
     public List<Map<String,Object>> offresEnAttente() {
@@ -96,11 +98,17 @@ public class DecisionDirectionServiceImpl implements DecisionDirectionService, m
         if(!"ACCEPTER".equals(form.decision()) && !"REFUSER".equals(form.decision())) throw new BusinessRuleException("Décision non autorisée.");
         var acteur=utilisateurs.findByNomUtilisateur(login).orElseThrow(()->new BusinessRuleException("Utilisateur introuvable."));
         if(!Boolean.TRUE.equals(acteur.getActif()) || acteur.getRole()==null || !"DIRECTION".equals(acteur.getRole().getCode())) throw new BusinessRuleException("Accès réservé à la Direction.");
+        jdbc.queryForObject("""
+            SELECT d.id FROM achats.demandes_achat d JOIN achats.choix_offres c ON c.demande_id=d.id
+            WHERE c.id=? FOR UPDATE OF d
+            """, Long.class, form.choixOffreId());
         var choix=detailOffre(form.choixOffreId());
         jdbc.queryForObject("SELECT id FROM achats.choix_offres WHERE id=? AND actif=true FOR UPDATE",Long.class,form.choixOffreId());
         jdbc.update("INSERT INTO achats.decisions_direction(choix_offre_id,decision,decide_par_id,date_decision,commentaire) VALUES (?,?,?,?,?)",
             form.choixOffreId(),form.decision(),acteur.getId(),OffsetDateTime.now(),form.commentaire()==null?"":form.commentaire().trim());
         Long demandeId=((Number)choix.get("demande_id")).longValue();
+        workflow.enregistrer(demandeId, "DIRECTION_" + form.choixOffreId(), "VALIDATION_OFFRE",
+                "ACCEPTER".equals(form.decision()) ? "VALIDE" : "REFUSE", acteur.getId(), form.commentaire());
         Long roleAchat=jdbc.queryForObject("SELECT id FROM achats.roles WHERE code='SERVICE_ACHAT'",Long.class);
         jdbc.update("INSERT INTO achats.notifications(destinataire_role_id,demande_id,message) VALUES (?,?,?)",roleAchat,demandeId,"Décision Direction " + form.decision() + " pour la demande " + choix.get("id_demande") + ".");
         jdbc.update("INSERT INTO achats.notifications(destinataire_user_id,demande_id,message) SELECT demandeur_id,?,? FROM achats.demandes_achat WHERE id=?",demandeId,"Votre demande a été " + ("ACCEPTER".equals(form.decision())?"acceptée":"refusée") + " par la Direction.",demandeId);

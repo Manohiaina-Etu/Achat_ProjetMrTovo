@@ -1,1 +1,50 @@
-<!DOCTYPE html><html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"><head th:replace="~{fragments/head :: head('Connexion')}"></head><body class="lg"><div class="card"><h2>AchatPro</h2><p>Gestion des achats - Connexion</p><p class="error" th:if="${param.erreur}">Identifiants incorrects ou compte inactif.</p><p class="note" th:if="${param.deconnecte}">Vous êtes déconnecté.</p><form th:action="@{/connexion}" method="post"><label>Nom d’utilisateur<input name="nomUtilisateur" autocomplete="username" required autofocus></label><label>Mot de passe<input name="password" type="password" autocomplete="current-password" required></label><button class="btn" style="width:100%">Se connecter</button></form></div></body></html>
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Connexion')}"></head>
+<body class="access">
+<aside class="access-art" aria-hidden="true">
+  <img class="access-logo" th:src="@{/images/achat/logo-sombre.svg}" width="154" height="34" alt="">
+  <div class="access-copy"><p>Gestion des achats</p><h1>Du besoin<br> à la livraison.</h1></div>
+  <div class="access-scene">
+    <svg viewBox="0 0 600 355" fill="none">
+      <defs><pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse"><path d="M36 0H0V36" stroke="#2d3a50"/></pattern></defs>
+      <path fill="url(#grid)" d="M0 0h600v355H0z"/>
+      <path d="m70 230 200-110 254 124-208 111z" stroke="#51617a"/>
+      <path class="flow" d="m72 226 138-76 95 44 105-55 111 72" stroke="#ff7348" stroke-width="2" stroke-dasharray="5 10"/>
+      <g class="scene-object">
+        <path d="m206 157 102-55 105 53-103 57z" fill="#ff7348"/>
+        <path d="M206 157v89l104 58v-92z" fill="#ad4428"/>
+        <path d="M310 212v92l103-58v-91z" fill="#d95b36"/>
+        <path d="m252 132 106 54v38l14-8v-38l-104-54z" fill="#ffe0cb"/>
+        <path d="m326 265 31-17v15l-31 17z" fill="#111827"/>
+      </g>
+      <g class="scene-object paper-object">
+        <path d="m61 126 112-60 74 40-111 60z" fill="#34445e" stroke="#8190a6"/>
+        <path d="m61 112 112-60 74 40-111 60z" fill="#f5f2eb"/>
+        <path d="m106 110 68-37m-51 47 68-37m-50 47 40-22" stroke="#667085" stroke-width="3"/>
+      </g>
+      <g class="scene-object approval-object">
+        <path d="m396 88 70-40 70 36-70 40z" fill="#22344c" stroke="#8190a6"/>
+        <path d="m396 75 70-40 70 36-70 40z" fill="#f5f2eb"/>
+        <path d="m441 72 24 7 20-24" stroke="#a9411d" stroke-width="6"/>
+      </g>
+      <circle cx="72" cy="226" r="5" fill="#ff7348"/><circle cx="521" cy="211" r="5" fill="#ff7348"/>
+    </svg>
+  </div>
+</aside>
+<main class="access-form"><div class="login-card">
+  <img class="form-logo" th:src="@{/images/achat/logo-clair.svg}" width="146" height="34" alt="ACHAT">
+  <h2>Connexion</h2>
+  <p class="error" th:if="${param.erreur}">Identifiants incorrects, compte inactif ou rôle incorrect.</p>
+  <p class="note" th:if="${param.deconnecte}">Vous êtes déconnecté.</p>
+  <form th:action="@{/connexion}" method="post">
+    <label>Rôle utilisateur<select name="role" required autofocus>
+      <option value="DEMANDEUR">Demandeur</option><option value="SERVICE_ACHAT">Service Achat</option>
+      <option value="FINANCE">Finance</option><option value="COMPTABLE">Comptable</option>
+      <option value="MAGASIN">Magasin</option><option value="DIRECTION">Service de direction</option>
+    </select></label>
+    <label>Nom d'utilisateur<input name="nomUtilisateur" placeholder="ex : rakoto.jean" autocomplete="username" required></label>
+    <label>Mot de passe<input name="password" type="password" autocomplete="current-password" required></label>
+    <button type="submit" class="btn login-button">Se connecter</button>
+  </form>
+</div></main></body></html>

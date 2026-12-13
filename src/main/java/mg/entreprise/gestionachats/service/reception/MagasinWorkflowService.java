@@ -16,6 +16,7 @@ import mg.entreprise.gestionachats.repository.referentiel.UtilisateurRepository;
 import mg.entreprise.gestionachats.service.integration.ConsultationStockPort;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import mg.entreprise.gestionachats.service.demande.DemandeWorkflowService;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Règles d'écriture du magasin. Chaque opération stock et journal est atomique. */
@@ -24,13 +25,15 @@ public class MagasinWorkflowService implements BonReceptionService, BonRetourSer
         mg.entreprise.gestionachats.service.stock.StockService,
         ConsultationStockPort {
     private static final String[] MOTIFS = {"PRODUIT_ENDOMMAGE", "PRODUIT_DEFECTUEUX", "PRODUIT_NON_CONFORME", "PRODUIT_PERIME", "ERREUR_LIVRAISON", "AUTRE"};
+    private final DemandeWorkflowService workflow;
     private final JdbcTemplate jdbc;
     private final BonReceptionRepository receptions;
     private final BonRetourRepository retours;
     private final UtilisateurRepository utilisateurs;
 
     public MagasinWorkflowService(JdbcTemplate jdbc, BonReceptionRepository receptions,
-            BonRetourRepository retours, UtilisateurRepository utilisateurs) {
+            BonRetourRepository retours, UtilisateurRepository utilisateurs, DemandeWorkflowService workflow) {
+        this.workflow = workflow;
         this.jdbc = jdbc; this.receptions = receptions; this.retours = retours; this.utilisateurs = utilisateurs;
     }
 
@@ -53,7 +56,7 @@ public class MagasinWorkflowService implements BonReceptionService, BonRetourSer
           SELECT bc.id,bc.code,f.nom AS fournisseur FROM achats.bons_commande bc
           JOIN achats.fournisseurs f ON f.id=bc.fournisseur_id
           WHERE EXISTS(SELECT 1 FROM achats.bons_commande_lignes bcl WHERE bcl.bon_commande_id=bc.id
-            AND COALESCE((SELECT sum(bll.quantite_annoncee) FROM achats.bons_livraison_lignes bll JOIN achats.bons_livraison bl ON bl.id=bll.bon_livraison_id WHERE bll.bon_commande_ligne_id=bcl.id AND bl.statut<>'ANNULEE'),0)
+            AND COALESCE((SELECT sum(bll.quantite_annoncee) FROM achats.bons_livraison_lignes bll JOIN achats.bons_livraison bl ON bl.id=bll.bon_livraison_id WHERE bll.bon_commande_ligne_id=bcl.id AND bl.statut<>'ANNULEE'),bcl.quantite)
               >COALESCE((SELECT sum(brl.quantite_recue) FROM achats.bons_reception_lignes brl WHERE brl.bon_commande_ligne_id=bcl.id),0))
           ORDER BY bc.date_creation DESC
           """);
@@ -67,7 +70,7 @@ public class MagasinWorkflowService implements BonReceptionService, BonRetourSer
                    COALESCE((SELECT sum(brl.quantite_recue) FROM achats.bons_reception_lignes brl
                      WHERE brl.bon_commande_ligne_id=bcl.id),0) AS quantite_deja_recue,
                    GREATEST(LEAST(bcl.quantite,COALESCE((SELECT sum(bll.quantite_annoncee) FROM achats.bons_livraison_lignes bll
-                     JOIN achats.bons_livraison bl ON bl.id=bll.bon_livraison_id WHERE bll.bon_commande_ligne_id=bcl.id AND bl.statut<>'ANNULEE'),0))
+                     JOIN achats.bons_livraison bl ON bl.id=bll.bon_livraison_id WHERE bll.bon_commande_ligne_id=bcl.id AND bl.statut<>'ANNULEE'),bcl.quantite))
                      -COALESCE((SELECT sum(brl.quantite_recue) FROM achats.bons_reception_lignes brl WHERE brl.bon_commande_ligne_id=bcl.id),0),0) AS quantite_restante
               FROM achats.bons_commande_lignes bcl
               JOIN achats.demandes_achat_lignes dal ON dal.id=bcl.demande_ligne_id
@@ -177,11 +180,11 @@ public class MagasinWorkflowService implements BonReceptionService, BonRetourSer
             if (cumule.add(recue).compareTo((BigDecimal)commande.get("quantite")) > 0)
                 throw new BusinessRuleException("La quantité reçue dépasse le reliquat de la ligne commandée.");
             BigDecimal annoncee=jdbc.queryForObject("""
-                SELECT COALESCE(sum(bll.quantite_annoncee),0) FROM achats.bons_livraison_lignes bll
+                SELECT sum(bll.quantite_annoncee) FROM achats.bons_livraison_lignes bll
                 JOIN achats.bons_livraison bl ON bl.id=bll.bon_livraison_id
                 WHERE bl.bon_commande_id=? AND bl.statut<>'ANNULEE' AND bll.bon_commande_ligne_id=?
                 """,BigDecimal.class,form.bonCommandeId(),ligne.bonCommandeLigneId());
-            if(cumule.add(recue).compareTo(annoncee)>0)
+            if(annoncee != null && cumule.add(recue).compareTo(annoncee)>0)
                 throw new BusinessRuleException("La quantité reçue dépasse les quantités annoncées sur les bons de livraison.");
             Long ligneId = jdbc.queryForObject("""
                 INSERT INTO achats.bons_reception_lignes(bon_reception_id,bon_commande_ligne_id,quantite_recue,quantite_acceptee,quantite_refusee,commentaire)
@@ -193,6 +196,11 @@ public class MagasinWorkflowService implements BonReceptionService, BonRetourSer
                 mouvement(idMagasin, articleId, ligneId, null, "RECEPTION", acceptee, user.getId(), "Réception " + code);
             }
         }
+        Long demandeId = jdbc.queryForObject(
+                "update achats.bons_commande set statut='BR' where id=? returning demande_id",
+                Long.class, form.bonCommandeId());
+        workflow.enregistrer(demandeId, "RECEPTION_" + receptionId, "BON_DE_RECEPTION",
+                "VALIDE", user.getId(), form.remarque());
         notifierReception(receptionId, form.bonCommandeId(), code);
         return code;
     }
